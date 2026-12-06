@@ -157,3 +157,15 @@
     font-family: var(--font-sans);
   }
 }
+
+/* Provider-owned branding, isolated from app action colors. */
+.google-sign-in {
+  background: #FFFFFF;
+  border-color: #747775;
+  color: #1F1F1F;
+}
+.dark .google-sign-in {
+  background: #131314;
+  border-color: #8E918F;
+  color: #E3E3E3;
+}

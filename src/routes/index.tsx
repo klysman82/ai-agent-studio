@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useWebMCP } from "use-webmcp-tool";
+import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -15,6 +17,13 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  useWebMCP({
+    name: "read_current_page",
+    description: "Lê o conteúdo da página inicial atualmente aberta, sem alterar a página.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+    execute: () => runWebMCPTool("read_current_page", () => "Novo Agente de IA. Página em branco pronta para começar a construir seu agente."),
+  });
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-6 py-16">
       <div className="max-w-md text-center">

@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Keep remote agent tools in `src/lib/mcp/` with managed OAuth verification and the OAuth client claim; generated transport routes must remain SDK-owned to preserve access boundaries.
+- Keep browser tools in the page owning the visible experience and wrap executions with the shared telemetry helper; browser tools must not enter the remote catalog.
+- Validate login return destinations with `oauthReturnPath` and use the public login page as the social callback; this preserves authorization requests without external redirects.

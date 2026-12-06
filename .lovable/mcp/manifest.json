@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "sdk_version": "3.6.2",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://kjvungzmbosmrbcnijss.supabase.co/auth/v1",
+    "require_oauth_client_claim": true,
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "agent-dream-foundry",
+      "version": "0.1.0",
+      "title": "Agent Dream Foundry"
+    },
+    "tools": [
+      {
+        "name": "get_app_status",
+        "title": "Consultar estado do aplicativo",
+        "description": "Consulta o estado atual do aplicativo, que contém uma página em branco para um futuro agente de IA.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
