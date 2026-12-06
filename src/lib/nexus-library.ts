@@ -19,7 +19,7 @@ async function requireUser() {
 
 export async function listKnowledgeDocuments() {
   await requireUser();
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from("nexus_knowledge_documents")
     .select("id,title,original_name,mime_type,byte_size,status,page_count,version,created_at")
     .order("created_at", { ascending: false });
