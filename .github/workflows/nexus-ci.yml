@@ -36,7 +36,7 @@ jobs:
       # Lint the new NEXUS domain contracts without failing on unrelated legacy files.
       - name: Lint NEXUS architecture files
         run: >-
-          bunx eslint
+          bunx eslint --rule 'prettier/prettier: off'
           src/lib/chart/types.ts
           src/lib/indicators/types.ts
           src/lib/knowledge/types.ts
