@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { evaluateConfluences } from "@/lib/nexus-analysis";
+import { calculatePositionSize } from "@/lib/nexus-risk";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BrainCircuit, Check,
@@ -33,15 +34,15 @@ const criteriaLabels: Record<Criteria, string> = {
   volume: "Volume / fluxo confirma o movimento",
 };
 
-function Field({ label, value, onChange, placeholder, suffix, type = "text" }: {
+function Field({ label, value, onChange, placeholder, suffix, type = "text", min, max, step }: {
   label: string; value: string; onChange: (value: string) => void;
-  placeholder?: string; suffix?: string; type?: string;
+  placeholder?: string; suffix?: string; type?: string; min?: number; max?: number; step?: number;
 }) {
   return (
     <label className="nexus-field">
       <span>{label}</span>
       <div className="nexus-input-wrap">
-        <input type={type} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
+        <input type={type} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} min={min} max={max} step={step} />
         {suffix && <small>{suffix}</small>}
       </div>
     </label>
@@ -61,14 +62,18 @@ function Index() {
   const [balance, setBalance] = useState("");
   const [riskPercent, setRiskPercent] = useState("1");
   const [stopPips, setStopPips] = useState("20");
-  const [pipValue, setPipValue] = useState("10");
+  const [pipValue, setPipValue] = useState("");
 
   const evaluation = useMemo(() => evaluateConfluences(checked), [checked]);
   const confluences = evaluation.count;
-  const riskCash = Number(balance) > 0 && Number(riskPercent) > 0
-    ? (Number(balance) * Number(riskPercent)) / 100 : 0;
-  const lotSize = riskCash > 0 && Number(stopPips) > 0 && Number(pipValue) > 0
-    ? riskCash / (Number(stopPips) * Number(pipValue)) : 0;
+  const positionSize = calculatePositionSize({
+    balance: Number(balance),
+    riskPercent: Number(riskPercent),
+    stopPips: Number(stopPips),
+    pipValuePerLot: Number(pipValue),
+  });
+  const riskCash = positionSize?.riskAmount ?? 0;
+  const lotSize = positionSize?.lots ?? 0;
   const analysisStatus = evaluation.status;
 
   const openTab = (next: Tab) => {
@@ -223,19 +228,19 @@ function Index() {
               <section className="nexus-panel risk-form">
                 <div className="panel-heading"><div><h3>Calculadora de posição</h3><p>Estimativa matemática com os parâmetros informados por você.</p></div><span className="panel-step">RISK ENGINE</span></div>
                 <div className="risk-fields">
-                  <Field label="Saldo da conta" value={balance} onChange={setBalance} placeholder="Ex.: 100" suffix="USD" type="number" />
-                  <Field label="Risco por operação" value={riskPercent} onChange={setRiskPercent} placeholder="1" suffix="%" type="number" />
-                  <Field label="Distância do stop" value={stopPips} onChange={setStopPips} placeholder="20" suffix="pips" type="number" />
-                  <Field label="Valor do pip por lote" value={pipValue} onChange={setPipValue} placeholder="10" suffix="USD / lote" type="number" />
+                  <Field label="Saldo da conta" value={balance} onChange={setBalance} placeholder="Ex.: 100" suffix="USD" type="number" min={0} step={0.01} />
+                  <Field label="Risco por operação" value={riskPercent} onChange={setRiskPercent} placeholder="1" suffix="%" type="number" min={0.01} max={100} step={0.01} />
+                  <Field label="Distância do stop" value={stopPips} onChange={setStopPips} placeholder="20" suffix="pips" type="number" min={0.01} step={0.1} />
+                  <Field label="Valor do pip por lote" value={pipValue} onChange={setPipValue} placeholder="Informe o valor correto" suffix="USD / lote" type="number" min={0.000001} step={0.01} />
                 </div>
                 <div className="risk-note"><CircleAlert size={16} /> O valor do pip varia conforme o par, moeda da conta e tamanho do contrato. Confirme esse dado na sua corretora antes de usar o resultado.</div>
               </section>
               <aside className="nexus-panel risk-output">
                 <div className="panel-heading"><div><h3>Dimensionamento estimado</h3><p>Resultado dos parâmetros atuais</p></div><Gauge size={19} /></div>
-                <div className="risk-main-number"><span>Risco financeiro máximo</span><strong>{riskCash > 0 ? `$ ${riskCash.toFixed(2)}` : "—"}</strong></div>
-                <div className="risk-result-row"><span>Tamanho estimado da posição</span><b>{lotSize > 0 && Number.isFinite(lotSize) ? `${lotSize.toFixed(3)} lotes` : "—"}</b></div>
-                <div className="risk-result-row"><span>Percentual de risco</span><b>{Number(riskPercent) > 0 ? `${Number(riskPercent)}%` : "—"}</b></div>
-                <div className="risk-result-row"><span>Stop informado</span><b>{Number(stopPips) > 0 ? `${Number(stopPips)} pips` : "—"}</b></div>
+                <div className="risk-main-number"><span>Risco financeiro máximo</span><strong>{positionSize ? `$ ${riskCash.toFixed(2)}` : "—"}</strong></div>
+                <div className="risk-result-row"><span>Tamanho estimado da posição</span><b>{positionSize ? `${lotSize.toFixed(3)} lotes` : "—"}</b></div>
+                <div className="risk-result-row"><span>Percentual de risco</span><b>{positionSize ? `${Number(riskPercent)}%` : "—"}</b></div>
+                <div className="risk-result-row"><span>Stop informado</span><b>{positionSize ? `${Number(stopPips)} pips` : "—"}</b></div>
                 <div className="risk-disclaimer"><ShieldCheck size={17} /> Cálculo educativo. Não envia ordens e não substitui a conferência dos parâmetros do contrato.</div>
               </aside>
             </div>
