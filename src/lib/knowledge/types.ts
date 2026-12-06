@@ -3,16 +3,14 @@
  * These are domain types only; file storage, OCR, embeddings and retrieval
  * require separately configured server-side providers.
  */
-export type KnowledgeFileKind =
-  | "pdf"
-  | "docx"
-  | "txt"
-  | "md"
-  | "csv"
-  | "xlsx"
-  | "image"
-  | "other";
-export type KnowledgeProcessingStatus = "uploaded" | "extracting" | "needs_ocr" | "indexing" | "ready" | "failed";
+export type KnowledgeFileKind = "pdf" | "docx" | "txt" | "md" | "csv" | "xlsx" | "image" | "other";
+export type KnowledgeProcessingStatus =
+  | "uploaded"
+  | "extracting"
+  | "needs_ocr"
+  | "indexing"
+  | "ready"
+  | "failed";
 
 export type KnowledgeSource = {
   id: string;
