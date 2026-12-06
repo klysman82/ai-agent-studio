@@ -33,6 +33,11 @@ function Index() {
         <p className="mt-3 text-base text-muted-foreground">
           Página em branco pronta para começar a construir seu agente.
         </p>
+        <img
+          src="https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=900&q=85"
+          alt="Gato olhando para a câmera"
+          className="mx-auto mt-8 h-64 w-64 rounded-2xl object-cover shadow-2xl"
+        />
       </div>
     </main>
   );
