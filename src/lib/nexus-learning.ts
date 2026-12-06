@@ -3,7 +3,7 @@ export type Outcome = "target_hit" | "invalidation_hit" | "neither" | "ambiguous
 
 export interface EvidenceItem {
   id: string;
-  kind: "market_fact" | "calculation" | "retrieved_reference" | "interpretation" | "unknown";
+  kind: "user_input" | "market_fact" | "calculation" | "retrieved_reference" | "interpretation" | "unknown";
   label: string;
   detail: string;
   source?: string;
@@ -44,7 +44,7 @@ export interface PatternStats {
 /** Create a report section from evidence actually supplied to the engine. */
 export function buildAnalysisExplanation(input: AuditableAnalysis) {
   const kinds: EvidenceItem["kind"][] = [
-    "market_fact", "calculation", "retrieved_reference", "interpretation", "unknown",
+    "user_input", "market_fact", "calculation", "retrieved_reference", "interpretation", "unknown",
   ];
   return {
     ...input,
