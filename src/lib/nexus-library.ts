@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { AuditableAnalysis, Outcome } from "@/lib/nexus-learning";
 
+const db = supabase as any;
 const BUCKET = "nexus-private-library";
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(["pdf", "txt", "md", "csv", "docx", "xlsx", "png", "jpg", "jpeg", "webp"]);
@@ -10,7 +11,7 @@ function extensionOf(name: string) {
 }
 
 async function requireUser() {
-  const { data, error } = await (supabase as any).auth.getUser();
+  const { data, error } = await db.auth.getUser();
   if (error) throw error;
   if (!data.user) throw new Error("Entre na sua conta para usar a biblioteca privada do NEXUS.");
   return data.user;
@@ -34,7 +35,7 @@ export async function uploadKnowledgeDocument(file: File) {
   if (!file.size || file.size > MAX_FILE_BYTES) throw new Error("O arquivo deve ter até 50 MB.");
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const storagePath = user.id + "/" + crypto.randomUUID() + "-" + safeName;
-  const { error: uploadError } = await (supabase as any).storage.from(BUCKET).upload(storagePath, file, {
+  const { error: uploadError } = await db.storage.from(BUCKET).upload(storagePath, file, {
     contentType: file.type || "application/octet-stream",
     upsert: false,
   });
@@ -51,7 +52,7 @@ export async function uploadKnowledgeDocument(file: File) {
   }).select("id,title,original_name,status,created_at").single();
 
   if (error) {
-    await (supabase as any).storage.from(BUCKET).remove([storagePath]);
+    await db.storage.from(BUCKET).remove([storagePath]);
     throw error;
   }
   return data;
