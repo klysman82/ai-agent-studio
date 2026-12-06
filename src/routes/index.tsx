@@ -1,28 +1,262 @@
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useWebMCP } from "use-webmcp-tool";
-import { runWebMCPTool } from "@/lib/webmcp-telemetry";
+import {
+  Activity, ArrowDownRight, ArrowUpRight, Bell, BrainCircuit, Check,
+  ChevronDown, CircleAlert, CircleHelp, Crosshair, Gauge, LayoutDashboard,
+  LineChart, Menu, Moon, Search, Settings2, ShieldCheck, SlidersHorizontal,
+  Sparkles, Target, TrendingDown, TrendingUp, Wallet, X, Zap,
+} from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "NEXUS Market AI" },
-      { name: "description", content: "NEXUS Market AI — futuro agente de inteligência e análise de mercados financeiros." },
+      { title: "NEXUS Market AI | Financial Intelligence" },
+      { name: "description", content: "NEXUS Market AI — ambiente profissional de análise técnica e gestão de risco." },
       { property: "og:title", content: "NEXUS Market AI" },
-      { property: "og:description", content: "Agente de inteligência e análise de mercados financeiros." },
-      { property: "og:type", content: "website" },
+      { property: "og:description", content: "Inteligência de mercado, análise multi-timeframe e gestão de risco." },
     ],
   }),
   component: Index,
 });
 
-function Index() {
-  useWebMCP({
-    name: "read_current_page",
-    description: "Verifica a página inicial vazia do projeto NEXUS Market AI, sem alterar seu conteúdo.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    annotations: { readOnlyHint: true },
-    execute: () => runWebMCPTool("read_current_page", () => "NEXUS Market AI. Área de trabalho inicial vazia, preparada para desenvolvimento."),
-  });
+type Tab = "overview" | "analyzer" | "risk";
+type Side = "BUY" | "SELL";
+type Criteria = "trend" | "structure" | "liquidity" | "zone" | "trigger" | "volume";
 
-  return <main className="min-h-screen bg-background" aria-label="Área de trabalho do NEXUS Market AI" />;
+const criteriaLabels: Record<Criteria, string> = {
+  trend: "Tendência alinhada no H4/H1",
+  structure: "BOS / CHOCH / MSS confirmado",
+  liquidity: "Liquidez identificada e varrida",
+  zone: "Preço em região de interesse (OB / FVG)",
+  trigger: "Gatilho confirmado no M5/M1",
+  volume: "Volume / fluxo confirma o movimento",
+};
+
+function Field({ label, value, onChange, placeholder, suffix, type = "text" }: {
+  label: string; value: string; onChange: (value: string) => void;
+  placeholder?: string; suffix?: string; type?: string;
+}) {
+  return (
+    <label className="nexus-field">
+      <span>{label}</span>
+      <div className="nexus-input-wrap">
+        <input type={type} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
+        {suffix && <small>{suffix}</small>}
+      </div>
+    </label>
+  );
 }
+
+function Index() {
+  const [tab, setTab] = useState<Tab>("overview");
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [symbol, setSymbol] = useState("EURUSD");
+  const [timeframe, setTimeframe] = useState("H4");
+  const [side, setSide] = useState<Side>("BUY");
+  const [checked, setChecked] = useState<Record<Criteria, boolean>>({
+    trend: false, structure: false, liquidity: false, zone: false, trigger: false, volume: false,
+  });
+  const [analyzed, setAnalyzed] = useState(false);
+  const [balance, setBalance] = useState("");
+  const [riskPercent, setRiskPercent] = useState("1");
+  const [stopPips, setStopPips] = useState("20");
+  const [pipValue, setPipValue] = useState("10");
+
+  const confluences = Object.values(checked).filter(Boolean).length;
+  const riskCash = Number(balance) > 0 && Number(riskPercent) > 0
+    ? (Number(balance) * Number(riskPercent)) / 100 : 0;
+  const lotSize = riskCash > 0 && Number(stopPips) > 0 && Number(pipValue) > 0
+    ? riskCash / (Number(stopPips) * Number(pipValue)) : 0;
+  const analysisStatus = useMemo(() => {
+    const essential = checked.trend && checked.structure && checked.trigger;
+    if (confluences >= 5 && essential) return "strong";
+    if (confluences >= 3 && essential) return "watch";
+    return "wait";
+  }, [checked, confluences]);
+
+  const openTab = (next: Tab) => {
+    setTab(next);
+    setMobileMenu(false);
+  };
+
+  return (
+    <main className="nexus-shell">
+      <aside className={`nexus-sidebar ${mobileMenu ? "is-open" : ""}`}>
+        <div className="nexus-brand">
+          <div className="nexus-brand-mark"><BrainCircuit size={22} /></div>
+          <div><strong>NEXUS</strong><span>MARKET AI</span></div>
+          <button className="nexus-icon-btn mobile-close" onClick={() => setMobileMenu(false)} aria-label="Fechar menu"><X size={18} /></button>
+        </div>
+        <div className="nexus-workspace-label">WORKSPACE</div>
+        <nav className="nexus-nav" aria-label="Navegação principal">
+          <button className={tab === "overview" ? "active" : ""} onClick={() => openTab("overview")}><LayoutDashboard size={18} /> Visão geral</button>
+          <button className={tab === "analyzer" ? "active" : ""} onClick={() => openTab("analyzer")}><Crosshair size={18} /> Analisador técnico <span className="nav-tag">MVP</span></button>
+          <button className={tab === "risk" ? "active" : ""} onClick={() => openTab("risk")}><Wallet size={18} /> Gestão de risco</button>
+        </nav>
+        <div className="nexus-sidebar-divider" />
+        <div className="nexus-workspace-label">METODOLOGIA</div>
+        <div className="nexus-method-list">
+          <span><Activity size={16} /> Price Action</span>
+          <span><LayersIcon /> Smart Money Concepts</span>
+          <span><Target size={16} /> Liquidez & zonas</span>
+          <span><LineChart size={16} /> Volume & fluxo</span>
+        </div>
+        <div className="nexus-sidebar-bottom">
+          <div className="nexus-security"><ShieldCheck size={17} /><span><b>Modo de segurança</b><small>Sem execução automática</small></span></div>
+          <div className="nexus-profile"><div className="profile-avatar">N</div><span><b>NEXUS Workspace</b><small>Ambiente de análise</small></span><Settings2 size={17} /></div>
+        </div>
+      </aside>
+
+      {mobileMenu && <button className="nexus-backdrop" onClick={() => setMobileMenu(false)} aria-label="Fechar menu" />}
+      <section className="nexus-main">
+        <header className="nexus-topbar">
+          <div className="nexus-top-left">
+            <button className="nexus-icon-btn mobile-menu-btn" onClick={() => setMobileMenu(true)} aria-label="Abrir menu"><Menu size={20} /></button>
+            <div className="breadcrumb">Workspace <span>/</span> <b>{tab === "overview" ? "Visão geral" : tab === "analyzer" ? "Analisador técnico" : "Gestão de risco"}</b></div>
+          </div>
+          <div className="nexus-top-actions">
+            <span className="market-status"><i /> Ambiente de demonstração</span>
+            <button className="nexus-icon-btn" aria-label="Ajuda"><CircleHelp size={18} /></button>
+            <button className="nexus-icon-btn" aria-label="Notificações"><Bell size={18} /></button>
+            <div className="top-avatar">N</div>
+          </div>
+        </header>
+
+        <div className="nexus-content">
+          <div className="nexus-page-heading">
+            <div>
+              <div className="eyebrow"><Sparkles size={13} /> FINANCIAL INTELLIGENCE PLATFORM</div>
+              <h1>{tab === "overview" ? "Centro de inteligência" : tab === "analyzer" ? "Análise de mercado" : "Gestão de risco"}</h1>
+              <p>{tab === "overview" ? "Seu ambiente de trabalho para decisões orientadas por evidências." : tab === "analyzer" ? "Organize confluências técnicas antes de considerar uma operação." : "Dimensione o risco antes de pensar em uma entrada."}</p>
+            </div>
+            <div className="heading-date"><span>STATUS DO SISTEMA</span><b><i /> Núcleo inicializado</b></div>
+          </div>
+
+          {tab === "overview" && (
+            <>
+              <div className="nexus-notice"><div className="notice-icon"><CircleAlert size={18} /></div><div><b>Conexão de mercado ainda não configurada</b><p>O NEXUS não recebe cotações em tempo real nesta versão. Nenhum preço, gráfico ou sinal será inventado. Configure uma fonte de dados antes de ativar o monitoramento.</p></div><button onClick={() => openTab("analyzer")}>Abrir analisador <ArrowUpRight size={15} /></button></div>
+              <div className="nexus-section-title"><div><h2>Painel operacional</h2><p>Indicadores do ambiente de análise</p></div><span className="period-pill">SESSÃO ATUAL <ChevronDown size={14} /></span></div>
+              <div className="nexus-metric-grid">
+                <Metric icon={<LineChart size={18} />} label="Ativos monitorados" value="0" detail="Aguardando integração" />
+                <Metric icon={<Crosshair size={18} />} label="Análises realizadas" value="0" detail="Nenhuma análise nesta sessão" />
+                <Metric icon={<Target size={18} />} label="Setups confirmados" value="0" detail="Sem sinais artificiais" />
+                <Metric icon={<ShieldCheck size={18} />} label="Risco por operação" value="—" detail="Defina no módulo de risco" />
+              </div>
+              <div className="nexus-overview-grid">
+                <section className="nexus-panel market-panel">
+                  <div className="panel-heading"><div><h3>Radar de mercado</h3><p>Lista de ativos para análise</p></div><button className="text-action" onClick={() => openTab("analyzer")}>Analisar ativo <ArrowUpRight size={15} /></button></div>
+                  <div className="empty-state"><div className="empty-orbit"><Search size={23} /></div><b>Nenhum ativo conectado</b><p>Adicione uma fonte de cotações ou selecione um ativo no analisador para iniciar.</p><button className="nexus-primary-btn" onClick={() => openTab("analyzer")}>Começar análise <ArrowUpRight size={15} /></button></div>
+                </section>
+                <section className="nexus-panel status-panel">
+                  <div className="panel-heading"><div><h3>Arquitetura NEXUS</h3><p>Componentes previstos para o sistema</p></div><span className="status-dot-label"><i /> MVP</span></div>
+                  <div className="module-list">
+                    <Module name="Motor de confluência técnica" status="Disponível" done />
+                    <Module name="Calculadora de risco" status="Disponível" done />
+                    <Module name="Dados de mercado em tempo real" status="A configurar" />
+                    <Module name="Análise por IA / LLM" status="A configurar" />
+                    <Module name="Alertas e monitoramento" status="Fase futura" />
+                    <Module name="Integração TradingView / corretora" status="Fase futura" />
+                  </div>
+                </section>
+              </div>
+              <section className="nexus-panel roadmap-panel">
+                <div className="panel-heading"><div><h3>Plano de desenvolvimento</h3><p>Construção modular para evoluir sem refazer a base</p></div><span className="roadmap-count">ETAPA 01 / 05</span></div>
+                <div className="roadmap">
+                  <RoadmapStep number="01" title="Núcleo analítico" description="Regras, confluências e preservação de capital" active />
+                  <RoadmapStep number="02" title="Dados e gráficos" description="Cotações, candles e indicadores confiáveis" />
+                  <RoadmapStep number="03" title="Inteligência artificial" description="Interpretação contextual com evidências" />
+                  <RoadmapStep number="04" title="Alertas" description="Monitoramento e notificações configuráveis" />
+                  <RoadmapStep number="05" title="Integrações" description="TradingView e conectividade autorizada" />
+                </div>
+              </section>
+            </>
+          )}
+
+          {tab === "analyzer" && (
+            <div className="analyzer-layout">
+              <section className="nexus-panel analyzer-panel">
+                <div className="panel-heading"><div><h3>Configuração da análise</h3><p>Preencha os dados observados no gráfico. O sistema não presume informações ausentes.</p></div><span className="panel-step">01 — INPUT</span></div>
+                <div className="analyzer-fields">
+                  <Field label="Ativo / par" value={symbol} onChange={setSymbol} placeholder="Ex.: EURUSD" />
+                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => setTimeframe(event.target.value)}>{["H4","H1","M15","M5","M1","D1","W1"].map((item) => <option key={item}>{item}</option>)}</select></label>
+                </div>
+                <div className="nexus-subheading"><span>Direção em avaliação</span><small>Não representa recomendação</small></div>
+                <div className="side-selector">
+                  <button className={side === "BUY" ? "selected buy" : ""} onClick={() => { setSide("BUY"); setAnalyzed(false); }}><TrendingUp size={17} /> Compra (BUY)</button>
+                  <button className={side === "SELL" ? "selected sell" : ""} onClick={() => { setSide("SELL"); setAnalyzed(false); }}><TrendingDown size={17} /> Venda (SELL)</button>
+                </div>
+                <div className="nexus-subheading"><span>Checklist de confluências</span><small>{confluences}/6 identificadas</small></div>
+                <div className="confluence-list">
+                  {(Object.keys(criteriaLabels) as Criteria[]).map((key) => (
+                    <label className={`confluence-item ${checked[key] ? "is-checked" : ""}`} key={key}>
+                      <input type="checkbox" checked={checked[key]} onChange={(event) => { setChecked((prev) => ({ ...prev, [key]: event.target.checked })); setAnalyzed(false); }} />
+                      <span className="custom-check">{checked[key] && <Check size={13} />}</span>
+                      <span>{criteriaLabels[key]}</span>
+                      <CircleHelp size={15} className="criterion-help" />
+                    </label>
+                  ))}
+                </div>
+                <div className="analyzer-footnote"><ShieldCheck size={16} /> Marque apenas critérios confirmados visualmente. Uma confluência não substitui validação do contexto e do risco.</div>
+                <button className="nexus-primary-btn analyze-btn" onClick={() => setAnalyzed(true)}><BrainCircuit size={17} /> Avaliar confluências <ArrowUpRight size={16} /></button>
+              </section>
+              <aside className="nexus-panel result-panel">
+                <div className="panel-heading"><div><h3>Resultado do motor</h3><p>Leitura baseada no checklist informado</p></div><span className="panel-step">02 — OUTPUT</span></div>
+                {!analyzed ? (
+                  <div className="result-placeholder"><div className="result-symbol"><BrainCircuit size={26} /></div><b>Aguardando avaliação</b><p>Selecione os critérios confirmados e execute a avaliação para visualizar o nível de confluência.</p></div>
+                ) : (
+                  <div className={`analysis-result ${analysisStatus}`}>
+                    <div className="result-status-label">RESULTADO PRELIMINAR</div>
+                    <div className="result-verdict">{analysisStatus === "strong" ? "CONFLUÊNCIA ALTA" : analysisStatus === "watch" ? "EM OBSERVAÇÃO" : "AGUARDAR"}</div>
+                    <p>{analysisStatus === "strong" ? "Os critérios essenciais e múltiplas confluências foram marcados. Ainda é necessária validação independente do gráfico e do risco." : analysisStatus === "watch" ? "Há sinais parciais de alinhamento, mas ainda não existe confirmação suficiente para considerar uma operação." : "Os critérios essenciais não estão completos. Preserve o capital e aguarde novas evidências."}</p>
+                    <div className="result-divider" />
+                    <div className="result-stat"><span>Ativo</span><b>{symbol.toUpperCase() || "—"}</b></div>
+                    <div className="result-stat"><span>Direção em avaliação</span><b>{side}</b></div>
+                    <div className="result-stat"><span>Timeframe selecionado</span><b>{timeframe}</b></div>
+                    <div className="result-stat"><span>Confluências</span><b>{confluences} / 6</b></div>
+                    <div className="result-warning"><CircleAlert size={16} /> Não há preço de entrada, stop ou alvo calculado. Nenhum dado de mercado foi conectado.</div>
+                  </div>
+                )}
+                <div className="result-legend"><span><i className="legend-green" /> Confirmado pelo usuário</span><span><i className="legend-gray" /> Não confirmado</span></div>
+              </aside>
+            </div>
+          )}
+
+          {tab === "risk" && (
+            <div className="risk-layout">
+              <section className="nexus-panel risk-form">
+                <div className="panel-heading"><div><h3>Calculadora de posição</h3><p>Estimativa matemática com os parâmetros informados por você.</p></div><span className="panel-step">RISK ENGINE</span></div>
+                <div className="risk-fields">
+                  <Field label="Saldo da conta" value={balance} onChange={setBalance} placeholder="Ex.: 100" suffix="USD" type="number" />
+                  <Field label="Risco por operação" value={riskPercent} onChange={setRiskPercent} placeholder="1" suffix="%" type="number" />
+                  <Field label="Distância do stop" value={stopPips} onChange={setStopPips} placeholder="20" suffix="pips" type="number" />
+                  <Field label="Valor do pip por lote" value={pipValue} onChange={setPipValue} placeholder="10" suffix="USD / lote" type="number" />
+                </div>
+                <div className="risk-note"><CircleAlert size={16} /> O valor do pip varia conforme o par, moeda da conta e tamanho do contrato. Confirme esse dado na sua corretora antes de usar o resultado.</div>
+              </section>
+              <aside className="nexus-panel risk-output">
+                <div className="panel-heading"><div><h3>Dimensionamento estimado</h3><p>Resultado dos parâmetros atuais</p></div><Gauge size={19} /></div>
+                <div className="risk-main-number"><span>Risco financeiro máximo</span><strong>{riskCash > 0 ? `$ ${riskCash.toFixed(2)}` : "—"}</strong></div>
+                <div className="risk-result-row"><span>Tamanho estimado da posição</span><b>{lotSize > 0 && Number.isFinite(lotSize) ? `${lotSize.toFixed(3)} lotes` : "—"}</b></div>
+                <div className="risk-result-row"><span>Percentual de risco</span><b>{Number(riskPercent) > 0 ? `${Number(riskPercent)}%` : "—"}</b></div>
+                <div className="risk-result-row"><span>Stop informado</span><b>{Number(stopPips) > 0 ? `${Number(stopPips)} pips` : "—"}</b></div>
+                <div className="risk-disclaimer"><ShieldCheck size={17} /> Cálculo educativo. Não envia ordens e não substitui a conferência dos parâmetros do contrato.</div>
+              </aside>
+            </div>
+          )}
+          <footer className="nexus-footer"><span>© 2026 NEXUS Market AI</span><span>ANALYTICS WORKSPACE <i /> BUILD 0.1.0</span></footer>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function Metric({ icon, label, value, detail }: { icon: React.ReactNode; label: string; value: string; detail: string }) {
+  return <div className="nexus-metric"><div className="metric-top"><span>{label}</span><i>{icon}</i></div><strong>{value}</strong><small>{detail}</small></div>;
+}
+function Module({ name, status, done = false }: { name: string; status: string; done?: boolean }) {
+  return <div className="module-row"><span className={done ? "module-check done" : "module-check"}>{done ? <Check size={12} /> : <span />}</span><b>{name}</b><small className={done ? "module-ready" : ""}>{status}</small></div>;
+}
+function RoadmapStep({ number, title, description, active = false }: { number: string; title: string; description: string; active?: boolean }) {
+  return <div className={`roadmap-step ${active ? "active" : ""}`}><span>{number}</span><b>{title}</b><small>{description}</small></div>;
+}
+function LayersIcon() { return <SlidersHorizontal size={16} />; }
