@@ -3,7 +3,15 @@
  * These are domain types only; file storage, OCR, embeddings and retrieval
  * require separately configured server-side providers.
  */
-export type KnowledgeFileKind = "pdf" | "docx" | "txt" | "md" | "csv" | "xlsx" | "image" | "other";
+export type KnowledgeFileKind =
+  | "pdf"
+  | "docx"
+  | "txt"
+  | "md"
+  | "csv"
+  | "xlsx"
+  | "image"
+  | "other";
 export type KnowledgeProcessingStatus = "uploaded" | "extracting" | "needs_ocr" | "indexing" | "ready" | "failed";
 
 export type KnowledgeSource = {
@@ -58,6 +66,9 @@ export type KnowledgeIngestionAdapter = {
 
 export type KnowledgeRetrievalAdapter = {
   index(source: KnowledgeSource, passages: KnowledgePassage[]): Promise<void>;
-  search(query: string, options?: { limit?: number; sourceIds?: string[] }): Promise<KnowledgeSearchResult>;
+  search(
+    query: string,
+    options?: { limit?: number; sourceIds?: string[] },
+  ): Promise<KnowledgeSearchResult>;
   remove(sourceId: string): Promise<void>;
 };
