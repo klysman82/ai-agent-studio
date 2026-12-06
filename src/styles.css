@@ -76,8 +76,8 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.988 0.003 250);
-  --foreground: oklch(0.18 0.015 260);
+  --background: oklch(0.48 0.15 145);
+  --foreground: oklch(0.99 0.005 145);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.18 0.015 260);
   --popover: oklch(1 0 0);
@@ -87,7 +87,7 @@
   --secondary: oklch(0.955 0.006 250);
   --secondary-foreground: oklch(0.22 0.015 260);
   --muted: oklch(0.955 0.006 250);
-  --muted-foreground: oklch(0.52 0.015 260);
+  --muted-foreground: oklch(0.94 0.035 145);
   --accent: oklch(0.94 0.018 255);
   --accent-foreground: oklch(0.28 0.06 255);
   --destructive: oklch(0.577 0.245 27.325);
@@ -152,7 +152,7 @@
   }
 
   body {
-    background-color: #000000;
+    background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
   }
