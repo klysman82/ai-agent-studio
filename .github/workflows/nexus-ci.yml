@@ -40,6 +40,10 @@ jobs:
           src/lib/chart/types.ts
           src/lib/indicators/types.ts
           src/lib/knowledge/types.ts
+          src/lib/nexus-analysis.ts
+          src/lib/nexus-risk.ts
+          src/lib/nexus-analysis.test.ts
+          src/lib/nexus-risk.test.ts
 
       - name: Run automated tests
         run: bun run test
