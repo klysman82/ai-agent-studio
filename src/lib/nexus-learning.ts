@@ -36,6 +36,7 @@ export interface PatternStats {
   resolvedSampleSize: number;
   targetHits: number;
   invalidations: number;
+  neither: number;
   unresolved: number;
   observedTargetRate: number | null;
   state: "observed" | "recurring_candidate" | "under_validation";
@@ -58,7 +59,7 @@ export function buildAnalysisExplanation(input: AuditableAnalysis) {
 }
 
 /**
- * Descriptive stats only. Only resolved target/invalidation outcomes enter the
+ * Descriptive stats only. Only resolved target/invalidation/neither outcomes enter the
  * rate and validation threshold. Ambiguous/unavailable/neither remain visible
  * as unresolved and can never inflate the resolved sample count.
  */
@@ -66,7 +67,8 @@ export function summarizePattern(patternKey: string, samples: PatternSample[]): 
   const relevant = samples.filter((sample) => sample.patternKey === patternKey);
   const targetHits = relevant.filter((sample) => sample.outcome === "target_hit").length;
   const invalidations = relevant.filter((sample) => sample.outcome === "invalidation_hit").length;
-  const resolvedSampleSize = targetHits + invalidations;
+  const neither = relevant.filter((sample) => sample.outcome === "neither").length;
+  const resolvedSampleSize = targetHits + invalidations + neither;
   const unresolved = relevant.length - resolvedSampleSize;
   return {
     patternKey,
@@ -74,6 +76,7 @@ export function summarizePattern(patternKey: string, samples: PatternSample[]): 
     resolvedSampleSize,
     targetHits,
     invalidations,
+    neither,
     unresolved,
     observedTargetRate: resolvedSampleSize ? targetHits / resolvedSampleSize : null,
     state: resolvedSampleSize >= 30 ? "recurring_candidate" : "observed",
