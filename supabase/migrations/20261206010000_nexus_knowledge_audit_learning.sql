@@ -1,0 +1,164 @@
+-- NEXUS private knowledge, immutable analysis audit and supervised learning foundation.
+-- Apply with Supabase migrations. Never store uploaded book files in the public Git repository.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.nexus_knowledge_documents (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  original_name text not null,
+  storage_path text not null unique,
+  mime_type text not null,
+  byte_size bigint not null check (byte_size > 0),
+  content_hash text,
+  status text not null default 'uploaded' check (status in ('uploaded','queued','processing','ready','failed')),
+  extraction_error text,
+  page_count integer,
+  version integer not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists nexus_docs_user_created on public.nexus_knowledge_documents(user_id, created_at desc);
+
+create table if not exists public.nexus_knowledge_passages (
+  id uuid primary key default gen_random_uuid(),
+  document_id uuid not null references public.nexus_knowledge_documents(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  page_number integer,
+  section_title text,
+  passage_text text not null,
+  embedding vector(1536),
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  check (page_number is null or page_number > 0)
+);
+create index if not exists nexus_passages_document on public.nexus_knowledge_passages(document_id, page_number);
+create index if not exists nexus_passages_user on public.nexus_knowledge_passages(user_id);
+
+create table if not exists public.nexus_analysis_runs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  symbol text not null,
+  market text not null default 'forex',
+  timeframe_context jsonb not null default '[]'::jsonb,
+  market_evidence jsonb not null default '{}'::jsonb,
+  indicator_evidence jsonb not null default '[]'::jsonb,
+  chart_evidence jsonb not null default '[]'::jsonb,
+  knowledge_evidence jsonb not null default '[]'::jsonb,
+  methodology jsonb not null default '[]'::jsonb,
+  findings jsonb not null default '[]'::jsonb,
+  opposing_evidence jsonb not null default '[]'::jsonb,
+  decision text not null check (decision in ('BUY','SELL','AGUARDAR')),
+  decision_rationale text not null,
+  limitations jsonb not null default '[]'::jsonb,
+  engine_version text not null,
+  ruleset_version text not null,
+  prompt_version text,
+  model_provider text,
+  created_at timestamptz not null default now()
+);
+create index if not exists nexus_analysis_user_created on public.nexus_analysis_runs(user_id, created_at desc);
+
+create table if not exists public.nexus_analysis_outcomes (
+  id uuid primary key default gen_random_uuid(),
+  analysis_id uuid not null unique references public.nexus_analysis_runs(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  reviewed_at timestamptz not null default now(),
+  review_horizon text not null,
+  outcome text not null check (outcome in ('target_hit','invalidation_hit','neither','ambiguous','unavailable')),
+  max_favorable_excursion numeric,
+  max_adverse_excursion numeric,
+  costs jsonb not null default '{}'::jsonb,
+  notes text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.nexus_pattern_observations (
+  id uuid primary key default gen_random_uuid(),
+  analysis_id uuid not null references public.nexus_analysis_runs(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  pattern_key text not null,
+  features jsonb not null default '{}'::jsonb,
+  outcome text check (outcome in ('target_hit','invalidation_hit','neither','ambiguous','unavailable')),
+  state text not null default 'observed' check (state in ('observed','recurring_candidate','under_validation','validated','rejected','retired')),
+  created_at timestamptz not null default now(),
+  unique (analysis_id, pattern_key)
+);
+create index if not exists nexus_pattern_user_key on public.nexus_pattern_observations(user_id, pattern_key);
+
+create table if not exists public.nexus_learning_proposals (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  pattern_key text not null,
+  sample_size integer not null default 0,
+  evidence_summary jsonb not null default '{}'::jsonb,
+  proposed_change jsonb not null,
+  validation_status text not null default 'proposed' check (validation_status in ('proposed','backtesting','passed','failed','approved','rejected')),
+  approved_at timestamptz,
+  approved_by uuid references auth.users(id),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.nexus_indicators (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  version text not null,
+  source_code text,
+  manifest jsonb not null default '{}'::jsonb,
+  validation_status text not null default 'draft' check (validation_status in ('draft','validating','validated','rejected')),
+  created_at timestamptz not null default now(),
+  unique(user_id, name, version)
+);
+
+create table if not exists public.nexus_chart_annotations (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  symbol text not null,
+  timeframe text not null,
+  annotation jsonb not null,
+  source text not null default 'manual' check (source in ('manual','detector','imported')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.nexus_knowledge_documents enable row level security;
+alter table public.nexus_knowledge_passages enable row level security;
+alter table public.nexus_analysis_runs enable row level security;
+alter table public.nexus_analysis_outcomes enable row level security;
+alter table public.nexus_pattern_observations enable row level security;
+alter table public.nexus_learning_proposals enable row level security;
+alter table public.nexus_indicators enable row level security;
+alter table public.nexus_chart_annotations enable row level security;
+
+do $$
+declare t text;
+begin
+  foreach t in array array[
+    'nexus_knowledge_documents','nexus_knowledge_passages','nexus_analysis_runs',
+    'nexus_analysis_outcomes','nexus_pattern_observations','nexus_learning_proposals',
+    'nexus_indicators','nexus_chart_annotations'
+  ] loop
+    execute format('drop policy if exists %I on public.%I', t || '_owner_all', t);
+    execute format('create policy %I on public.%I for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id)', t || '_owner_all', t);
+  end loop;
+end $$;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('nexus-private-library','nexus-private-library',false,52428800,
+  array['application/pdf','text/plain','text/markdown','text/csv',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'image/png','image/jpeg','image/webp'])
+on conflict (id) do update set public=false, file_size_limit=52428800;
+
+drop policy if exists nexus_private_files_owner_insert on storage.objects;
+create policy nexus_private_files_owner_insert on storage.objects for insert to authenticated
+with check (bucket_id = 'nexus-private-library' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists nexus_private_files_owner_select on storage.objects;
+create policy nexus_private_files_owner_select on storage.objects for select to authenticated
+using (bucket_id = 'nexus-private-library' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists nexus_private_files_owner_delete on storage.objects;
+create policy nexus_private_files_owner_delete on storage.objects for delete to authenticated
+using (bucket_id = 'nexus-private-library' and (storage.foldername(name))[1] = auth.uid()::text);
