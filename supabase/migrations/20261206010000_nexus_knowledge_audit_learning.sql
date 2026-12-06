@@ -163,6 +163,25 @@ using (auth.uid() = user_id and exists (select 1 from public.nexus_analysis_runs
 create policy nexus_pattern_observations_owner_insert on public.nexus_pattern_observations for insert to authenticated
 with check (auth.uid() = user_id and exists (select 1 from public.nexus_analysis_runs a where a.id = analysis_id and a.user_id = auth.uid()));
 
+create or replace function public.nexus_sync_pattern_outcome()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  update public.nexus_pattern_observations
+  set outcome = new.outcome
+  where analysis_id = new.analysis_id and user_id = new.user_id;
+  return new;
+end;
+$;
+
+drop trigger if exists nexus_outcome_sync_patterns on public.nexus_analysis_outcomes;
+create trigger nexus_outcome_sync_patterns
+after insert on public.nexus_analysis_outcomes
+for each row execute function public.nexus_sync_pattern_outcome();
+
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('nexus-private-library','nexus-private-library',false,52428800,
   array['application/pdf','text/plain','text/markdown','text/csv',
