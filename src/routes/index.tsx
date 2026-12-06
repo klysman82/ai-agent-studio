@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { evaluateConfluences } from "@/lib/nexus-analysis";
+import { createAnalysisSnapshot } from "@/lib/nexus-library";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, Check, ClipboardList,
@@ -58,6 +59,7 @@ function Index() {
     trend: false, structure: false, liquidity: false, zone: false, trigger: false, volume: false,
   });
   const [analyzed, setAnalyzed] = useState(false);
+  const [auditMessage, setAuditMessage] = useState("");
   const [balance, setBalance] = useState("");
   const [riskPercent, setRiskPercent] = useState("1");
   const [stopPips, setStopPips] = useState("20");
@@ -70,6 +72,30 @@ function Index() {
   const lotSize = riskCash > 0 && Number(stopPips) > 0 && Number(pipValue) > 0
     ? riskCash / (Number(stopPips) * Number(pipValue)) : 0;
   const analysisStatus = evaluation.status;
+
+  const handleEvaluate = async () => {
+    setAnalyzed(true);
+    setAuditMessage("Salvando registro de auditoria...");
+    const evidence = (Object.keys(criteriaLabels) as Criteria[]).filter((key) => checked[key]).map((key) => ({
+      id: key,
+      kind: "user_input" as const,
+      label: criteriaLabels[key],
+      detail: "Critério marcado manualmente pelo usuário; não foi confirmado automaticamente por dados de mercado.",
+      timeframe,
+    }));
+    try {
+      await createAnalysisSnapshot({
+        symbol, decision: "AGUARDAR",
+        rationale: evaluation.summary + " A decisão permanece AGUARDAR porque esta versão utiliza checklist manual e não possui feed de candles nem validação independente.",
+        timeframes: [timeframe], evidence, opposingEvidence: [],
+        limitations: ["Checklist informado manualmente pelo usuário.", "Sem cotação/candles em tempo real.", "Sem execução de indicadores ou validação automática de estrutura.", "Nenhuma entrada ou alvo foi calculado."],
+        engineVersion: "nexus-checklist-1.0.0", rulesetVersion: "confluence-1.0.0",
+      });
+      setAuditMessage("Análise registrada no histórico privado como AGUARDAR.");
+    } catch (error) {
+      setAuditMessage(error instanceof Error ? error.message : "Não foi possível salvar no histórico. A avaliação local continua disponível.");
+    }
+  };
 
   const openTab = (next: Tab) => {
     setTab(next);
@@ -196,7 +222,7 @@ function Index() {
                   ))}
                 </div>
                 <div className="analyzer-footnote"><ShieldCheck size={16} /> Marque apenas critérios confirmados visualmente. Uma confluência não substitui validação do contexto e do risco.</div>
-                <button className="nexus-primary-btn analyze-btn" onClick={() => setAnalyzed(true)}><BrainCircuit size={17} /> Avaliar confluências <ArrowUpRight size={16} /></button>
+                <button className="nexus-primary-btn analyze-btn" onClick={() => void handleEvaluate()}><BrainCircuit size={17} /> Avaliar confluências <ArrowUpRight size={16} /></button>
               </section>
               <aside className="nexus-panel result-panel">
                 <div className="panel-heading"><div><h3>Resultado do motor</h3><p>Leitura baseada no checklist informado</p></div><span className="panel-step">02 — OUTPUT</span></div>
@@ -204,6 +230,7 @@ function Index() {
                   <div className="result-placeholder"><div className="result-symbol"><BrainCircuit size={26} /></div><b>Aguardando avaliação</b><p>Selecione os critérios confirmados e execute a avaliação para visualizar o nível de confluência.</p></div>
                 ) : (
                   <div className={`analysis-result ${analysisStatus}`}>
+                    {auditMessage && <p className="mb-3 text-xs text-muted-foreground">{auditMessage}</p>}
                     <div className="result-status-label">RESULTADO PRELIMINAR</div>
                     <div className="result-verdict">{analysisStatus === "strong" ? "CONFLUÊNCIA ALTA" : analysisStatus === "watch" ? "EM OBSERVAÇÃO" : "AGUARDAR"}</div>
                     <p>{analysisStatus === "strong" ? "Os critérios essenciais e múltiplas confluências foram marcados. Ainda é necessária validação independente do gráfico e do risco." : analysisStatus === "watch" ? "Há sinais parciais de alinhamento, mas ainda não existe confirmação suficiente para considerar uma operação." : "Os critérios essenciais não estão completos. Preserve o capital e aguarde novas evidências."}</p>
