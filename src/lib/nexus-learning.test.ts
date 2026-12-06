@@ -24,9 +24,10 @@ describe("NEXUS pattern learning", () => {
     ];
     const result = summarizePattern("setup-a", samples);
     expect(result.targetHits).toBe(1);
-    expect(result.resolvedSampleSize).toBe(1);
-    expect(result.unresolved).toBe(3);
-    expect(result.observedTargetRate).toBe(1);
+    expect(result.resolvedSampleSize).toBe(2);
+    expect(result.neither).toBe(1);
+    expect(result.unresolved).toBe(2);
+    expect(result.observedTargetRate).toBe(0.5);
     expect(canProposeValidation(result)).toBe(false);
   });
 
