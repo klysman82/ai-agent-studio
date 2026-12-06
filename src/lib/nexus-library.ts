@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { AuditableAnalysis, Outcome } from "@/lib/nexus-learning";
+import { summarizePattern, type PatternSample } from "@/lib/nexus-learning";
 
 const db = supabase as any;
 const BUCKET = "nexus-private-library";
@@ -110,6 +111,36 @@ export async function listAnalysisHistory() {
     .order("created_at", { ascending: false }).limit(100);
   if (error) throw error;
   return data;
+}
+
+export async function recordPatternObservation(input: {
+  analysisId: string;
+  patternKey: string;
+  features: Record<string, unknown>;
+}) {
+  const user = await requireUser();
+  const { data, error } = await db.from("nexus_pattern_observations").insert({
+    analysis_id: input.analysisId,
+    user_id: user.id,
+    pattern_key: input.patternKey,
+    features: input.features,
+    state: "observed",
+  }).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function getPatternLearningSummary() {
+  await requireUser();
+  const { data, error } = await db.from("nexus_pattern_observations").select("pattern_key,outcome");
+  if (error) throw error;
+  const groups = new Map<string, PatternSample[]>();
+  for (const row of data ?? []) {
+    const samples = groups.get(row.pattern_key) ?? [];
+    if (row.outcome) samples.push({ patternKey: row.pattern_key, outcome: row.outcome as Outcome });
+    groups.set(row.pattern_key, samples);
+  }
+  return Array.from(groups.entries()).map(([patternKey, samples]) => summarizePattern(patternKey, samples));
 }
 
 export async function createLearningProposal(input: {
