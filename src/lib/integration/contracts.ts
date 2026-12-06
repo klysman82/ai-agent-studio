@@ -27,6 +27,7 @@ export type IntegrationIssue = {
     | "invalid_contract_version"
     | "missing_dependency"
     | "disabled_dependency"
+    | "degraded_dependency"
     | "incompatible_contract_version";
   severity: "error" | "warning";
   moduleId: string;
@@ -71,9 +72,7 @@ export function successResult<TData>(
   return { ok: true, data, metadata };
 }
 
-export function failureResult<TData = never>(
-  error: NexusIntegrationError,
-): NexusResult<TData> {
+export function failureResult<TData = never>(error: NexusIntegrationError): NexusResult<TData> {
   return { ok: false, error };
 }
 
@@ -141,7 +140,7 @@ export function checkDependencyCompatibility(
   if (provider.status === "degraded") {
     return [
       {
-        code: "disabled_dependency",
+        code: "degraded_dependency",
         severity: "warning",
         moduleId: consumerId,
         dependencyId: provider.id,
@@ -157,9 +156,7 @@ export function checkDependencyCompatibility(
  * Validates a module registry without starting or mutating any module.
  * Errors block integration; warnings require visibility and monitoring.
  */
-export function validateModuleRegistry(
-  modules: NexusModuleDescriptor[],
-): IntegrationIssue[] {
+export function validateModuleRegistry(modules: NexusModuleDescriptor[]): IntegrationIssue[] {
   const issues: IntegrationIssue[] = [];
   const byId = new Map<string, NexusModuleDescriptor>();
 
