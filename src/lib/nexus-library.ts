@@ -10,7 +10,7 @@ function extensionOf(name: string) {
 }
 
 async function requireUser() {
-  const { data, error } = await supabase.auth.getUser();
+  const { data, error } = await (supabase as any).auth.getUser();
   if (error) throw error;
   if (!data.user) throw new Error("Entre na sua conta para usar a biblioteca privada do NEXUS.");
   return data.user;
@@ -34,13 +34,13 @@ export async function uploadKnowledgeDocument(file: File) {
   if (!file.size || file.size > MAX_FILE_BYTES) throw new Error("O arquivo deve ter até 50 MB.");
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const storagePath = user.id + "/" + crypto.randomUUID() + "-" + safeName;
-  const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, file, {
+  const { error: uploadError } = await (supabase as any).storage.from(BUCKET).upload(storagePath, file, {
     contentType: file.type || "application/octet-stream",
     upsert: false,
   });
   if (uploadError) throw uploadError;
 
-  const { data, error } = await supabase.from("nexus_knowledge_documents").insert({
+  const { data, error } = await (supabase as any).from("nexus_knowledge_documents").insert({
     user_id: user.id,
     title: file.name.replace(/\.[^.]+$/, ""),
     original_name: file.name,
@@ -51,7 +51,7 @@ export async function uploadKnowledgeDocument(file: File) {
   }).select("id,title,original_name,status,created_at").single();
 
   if (error) {
-    await supabase.storage.from(BUCKET).remove([storagePath]);
+    await (supabase as any).storage.from(BUCKET).remove([storagePath]);
     throw error;
   }
   return data;
@@ -65,7 +65,7 @@ export async function createAnalysisSnapshot(input: AuditableAnalysis) {
     rationale: input.rationale,
     limitations: input.limitations,
   };
-  const { data, error } = await supabase.from("nexus_analysis_runs").insert({
+  const { data, error } = await (supabase as any).from("nexus_analysis_runs").insert({
     user_id: user.id,
     symbol: input.symbol,
     timeframe_context: input.timeframes,
@@ -91,7 +91,7 @@ export async function recordAnalysisOutcome(input: {
   notes?: string;
 }) {
   const user = await requireUser();
-  const { data, error } = await supabase.from("nexus_analysis_outcomes").insert({
+  const { data, error } = await (supabase as any).from("nexus_analysis_outcomes").insert({
     analysis_id: input.analysisId,
     user_id: user.id,
     review_horizon: input.reviewHorizon,
@@ -104,7 +104,7 @@ export async function recordAnalysisOutcome(input: {
 
 export async function listAnalysisHistory() {
   await requireUser();
-  const { data, error } = await supabase.from("nexus_analysis_runs")
+  const { data, error } = await (supabase as any).from("nexus_analysis_runs")
     .select("id,symbol,decision,decision_rationale,created_at,engine_version,ruleset_version,nexus_analysis_outcomes(outcome,review_horizon,reviewed_at)")
     .order("created_at", { ascending: false }).limit(100);
   if (error) throw error;
@@ -119,7 +119,7 @@ export async function createLearningProposal(input: {
 }) {
   const user = await requireUser();
   if (input.sampleSize < 30) throw new Error("São necessárias pelo menos 30 observações para abrir uma proposta de validação.");
-  const { data, error } = await supabase.from("nexus_learning_proposals").insert({
+  const { data, error } = await (supabase as any).from("nexus_learning_proposals").insert({
     user_id: user.id,
     pattern_key: input.patternKey,
     sample_size: input.sampleSize,
