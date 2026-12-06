@@ -40,7 +40,10 @@ export type IndicatorOutput = {
 };
 
 export type IndicatorEngineAdapter = {
-  validate(source: string, language: IndicatorManifest["language"]): Promise<{ valid: boolean; errors: string[] }>;
+  validate(
+    source: string,
+    language: IndicatorManifest["language"],
+  ): Promise<{ valid: boolean; errors: string[] }>;
   calculate(input: {
     manifest: IndicatorManifest;
     candles: Candle[];
