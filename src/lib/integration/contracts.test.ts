@@ -59,8 +59,8 @@ describe("NEXUS module integration contracts", () => {
         "analysis",
         { moduleId: "market-data", minContractVersion: 1 },
         { ...provider, status: "degraded" },
-      )[0]?.severity,
-    ).toBe("warning");
+      )[0]?.code,
+    ).toBe("degraded_dependency");
 
     expect(
       checkDependencyCompatibility(
@@ -72,10 +72,7 @@ describe("NEXUS module integration contracts", () => {
   });
 
   it("detects duplicate module registrations and invalid versions", () => {
-    const issues = validateModuleRegistry([
-      { ...provider, contractVersion: 0 },
-      provider,
-    ]);
+    const issues = validateModuleRegistry([{ ...provider, contractVersion: 0 }, provider]);
 
     expect(issues.map((issue) => issue.code)).toContain("invalid_contract_version");
     expect(issues.map((issue) => issue.code)).toContain("duplicate_module");
