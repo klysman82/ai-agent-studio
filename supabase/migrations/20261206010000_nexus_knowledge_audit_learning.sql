@@ -2,6 +2,7 @@
 -- Apply with Supabase migrations. Never store uploaded book files in the public Git repository.
 
 create extension if not exists pgcrypto;
+create extension if not exists vector with schema extensions;
 
 create table if not exists public.nexus_knowledge_documents (
   id uuid primary key default gen_random_uuid(),
@@ -28,7 +29,7 @@ create table if not exists public.nexus_knowledge_passages (
   page_number integer,
   section_title text,
   passage_text text not null,
-  embedding vector(1536),
+  embedding extensions.vector(1536),
   metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   check (page_number is null or page_number > 0)
