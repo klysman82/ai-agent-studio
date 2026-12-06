@@ -1,8 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AuditableAnalysis, Outcome } from "@/lib/nexus-learning";
 import { summarizePattern, type PatternSample } from "@/lib/nexus-learning";
 
-const db = supabase as any;
+const db = supabase as unknown as SupabaseClient;
 const BUCKET = "nexus-private-library";
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(["pdf", "txt", "md", "csv", "docx", "xlsx", "png", "jpg", "jpeg", "webp"]);
@@ -42,7 +43,7 @@ export async function uploadKnowledgeDocument(file: File) {
   });
   if (uploadError) throw uploadError;
 
-  const { data, error } = await (supabase as any).from("nexus_knowledge_documents").insert({
+  const { data, error } = await db.from("nexus_knowledge_documents").insert({
     user_id: user.id,
     title: file.name.replace(/\.[^.]+$/, ""),
     original_name: file.name,
