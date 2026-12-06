@@ -34,6 +34,14 @@ The methodology can combine Price Action, candlestick reading, Smart Money Conce
 - A future signal needs explicit direction, evidence, invalidation, risk/reward context, and data timestamp/source.
 - Preserve capital and explain uncertainty.
 
+## Module boundaries and integration
+
+NEXUS modules communicate through explicit, typed, versioned contracts. Each module owns its domain logic; consumers depend on public contracts rather than internal implementation details. A fault should be fixed at its source and must not trigger unrelated changes across the application.
+
+The shared contract definitions and registry compatibility checks are in `src/lib/integration/contracts.ts`. The engineering rules, failure-handling expectations, versioning policy and required tests are documented in [NEXUS Module Integration Standard](./NEXUS-MODULE-INTEGRATION-STANDARD.md).
+
+These contracts are an architectural foundation, not proof that every module already uses them. Runtime isolation, health monitoring, queues and circuit breakers remain future implementation work until built and tested.
+
 ## Next engineering stages
 
 1. Market-data adapter with provider selection, timestamps, symbol normalization and rate-limit handling.
