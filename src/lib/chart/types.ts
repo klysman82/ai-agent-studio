@@ -41,7 +41,7 @@ export type ChartAnnotation = {
 };
 
 export type AnnotationRepository = {
-  list(chartId: string): Promise< ChartAnnotation[]>;
+  list(chartId: string): Promise<ChartAnnotation[]>;
   save(annotation: ChartAnnotation): Promise<void>;
   remove(annotationId: string): Promise<void>;
   duplicate(annotationId: string): Promise<ChartAnnotation>;
