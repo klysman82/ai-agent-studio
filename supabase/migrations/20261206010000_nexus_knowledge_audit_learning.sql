@@ -2,6 +2,7 @@
 -- Apply with Supabase migrations. Never store uploaded book files in the public Git repository.
 
 create extension if not exists pgcrypto;
+create schema if not exists extensions;
 create extension if not exists vector with schema extensions;
 
 create table if not exists public.nexus_knowledge_documents (
@@ -92,13 +93,15 @@ create table if not exists public.nexus_learning_proposals (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   pattern_key text not null,
-  sample_size integer not null default 0,
+  sample_size integer not null default 0 check (sample_size >= 0),
   evidence_summary jsonb not null default '{}'::jsonb,
   proposed_change jsonb not null,
   validation_status text not null default 'proposed' check (validation_status in ('proposed','backtesting','passed','failed','approved','rejected')),
   approved_at timestamptz,
   approved_by uuid references auth.users(id),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  check (approved_by is null or approved_by = user_id),
+  check ((validation_status = 'approved' and approved_at is not null and approved_by = user_id) or (validation_status <> 'approved' and approved_at is null and approved_by is null))
 );
 
 create table if not exists public.nexus_indicators (
@@ -146,6 +149,25 @@ begin
   end loop;
 end $;
 
+-- Passage ownership must also match the parent document; matching user_id alone
+-- is insufficient because foreign keys do not enforce parent-row RLS.
+drop policy if exists nexus_knowledge_passages_owner_all on public.nexus_knowledge_passages;
+create policy nexus_knowledge_passages_owner_all on public.nexus_knowledge_passages for all to authenticated
+using (
+  auth.uid() = user_id
+  and exists (
+    select 1 from public.nexus_knowledge_documents d
+    where d.id = document_id and d.user_id = auth.uid()
+  )
+)
+with check (
+  auth.uid() = user_id
+  and exists (
+    select 1 from public.nexus_knowledge_documents d
+    where d.id = document_id and d.user_id = auth.uid()
+  )
+);
+
 -- Analysis snapshots and outcome reviews are append-only for authenticated clients.
 drop policy if exists nexus_analysis_runs_owner_all on public.nexus_analysis_runs;
 create policy nexus_analysis_runs_owner_select on public.nexus_analysis_runs for select to authenticated using (auth.uid() = user_id);
@@ -188,7 +210,7 @@ values ('nexus-private-library','nexus-private-library',false,52428800,
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'image/png','image/jpeg','image/webp'])
-on conflict (id) do update set public=false, file_size_limit=52428800;
+on conflict (id) do update set public=false, file_size_limit=52428800, allowed_mime_types=excluded.allowed_mime_types;
 
 drop policy if exists nexus_private_files_owner_insert on storage.objects;
 create policy nexus_private_files_owner_insert on storage.objects for insert to authenticated
