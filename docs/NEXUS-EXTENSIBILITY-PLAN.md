@@ -92,3 +92,54 @@ No live price, candle, indicator value or book citation may be fabricated. Missi
 ## Current implementation status
 
 The repository currently contains TypeScript domain contracts for knowledge ingestion/retrieval, indicator manifests/engine adapters and chart annotations/detection adapters. These contracts are an architectural foundation only. They do not yet implement file upload, OCR, vector search, Pine Script execution, chart rendering or automatic drawing. Those require UI, server endpoints, storage/provider configuration and tests in later phases.
+
+
+## 7. Explainable Analysis Record (full audit trail)
+
+Every analysis must produce a persistent, inspectable record. The record is not just a final BUY/SELL/WAIT label; it is the reproducible evidence trail behind the conclusion.
+
+Required fields:
+- Analysis ID, creation time, market-data timestamp, symbol, session and selected timeframes.
+- Data inventory: each candle/quote/volume/news/indicator source, provider, instrument, timeframe, timestamp, freshness and missing-data warnings.
+- Context inventory: each knowledge-base source actually retrieved, document version, page/section, passage identifier and quoted excerpt. Also list indicators, formulas, parameters and versions actually used.
+- Method inventory: rules, methodology concepts and thresholds applied (for example Price Action, SMC, BOS/CHOCH/MSS, liquidity, FVG, OB, Fibonacci and support/resistance), with the timeframe and evidence attached to each.
+- Reasoning ledger: each finding, supporting evidence, contrary evidence, rule or calculation, interpretation, uncertainty and effect on the final decision.
+- Decision record: BUY, SELL or AGUARDAR; entry/stop/targets only when justified; invalidation conditions; risk/reward assumptions; and why alternatives were rejected.
+- Limitations: unavailable feeds, stale candles, incomplete volume/order-flow data, conflicting sources, unsupported claims and any manual user edits.
+- Reproducibility metadata: analysis-engine version, prompt/configuration version, indicator versions, retrieval index version and model/provider identifier where applicable.
+
+The UI must provide a human-readable report and a detailed "show evidence" view. Every factual claim must link to the data point, calculation, annotation or source passage that supports it. If no source was retrieved for a claim, label it as model interpretation or general market knowledge, not as a book citation. Never fabricate references, page numbers, prices or indicator readings.
+
+## 8. Outcome Review and Continuous Improvement
+
+NEXUS should learn from recorded outcomes through a controlled feedback loop, not by silently rewriting its own rules.
+
+1. Snapshot the original analysis and its inputs before the outcome is known.
+2. Track the subsequent market path against the stated invalidation, targets and review horizon.
+3. Classify the result (for example: target reached, invalidated, neither, ambiguous, data unavailable); account for spread, commission and slippage when those values are available.
+4. Compare forecast and outcome, then record the error category: data issue, detection issue, rule issue, context mismatch, execution assumption, or model interpretation.
+5. Detect recurring patterns across comparable conditions: instrument, session, timeframe, volatility regime, trend/range context and setup type.
+6. Calculate sample size and performance measures; show uncertainty and avoid treating a small sample as proof.
+7. Propose a versioned rule/parameter change in a review queue. Require backtesting on separated historical data, out-of-sample validation and regression tests before activation.
+8. Preserve prior versions and allow rollback. Never erase original analyses or silently change historical decisions.
+
+Learning safeguards:
+- Separate observation memory (what happened) from validated strategy rules (what is allowed to influence decisions).
+- Store pattern features and outcome labels, not only free-form summaries.
+- Prevent look-ahead bias and data leakage; use only information available at the original analysis timestamp when evaluating a historical decision.
+- Track false positives, false negatives, missed setups and AGUARDAR decisions; do not reward excessive trading.
+- Detect regime changes and decay old pattern relevance when evidence supports it.
+- User can inspect, correct, export and delete learning records. Personal and trading data must remain private.
+- The system may recommend improvements, but must not change live decision thresholds or place trades without explicit owner approval.
+
+## 9. Analysis report and learning status
+
+Each report should expose:
+- "What I used": data feeds, timeframes, indicators, parameters, drawings and retrieved documents.
+- "Why I used it": the role each item played in the analysis.
+- "Evidence for / against": traceable supporting and conflicting observations.
+- "What I concluded": decision, conditions, invalidation and uncertainty.
+- "What happened later": outcome review, where sufficient follow-up data exists.
+- "What I learned": recurring pattern observations, sample size, measured performance and whether a proposed improvement is pending, validated or rejected.
+
+Do not describe the model as learning or improving merely because it stores conversations. Improvement must be evidenced by outcome tracking, measurable evaluation and a versioned, validated change.
