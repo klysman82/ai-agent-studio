@@ -144,7 +144,24 @@ begin
     execute format('drop policy if exists %I on public.%I', t || '_owner_all', t);
     execute format('create policy %I on public.%I for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id)', t || '_owner_all', t);
   end loop;
-end $$;
+end $;
+
+-- Analysis snapshots and outcome reviews are append-only for authenticated clients.
+drop policy if exists nexus_analysis_runs_owner_all on public.nexus_analysis_runs;
+create policy nexus_analysis_runs_owner_select on public.nexus_analysis_runs for select to authenticated using (auth.uid() = user_id);
+create policy nexus_analysis_runs_owner_insert on public.nexus_analysis_runs for insert to authenticated with check (auth.uid() = user_id);
+
+drop policy if exists nexus_analysis_outcomes_owner_all on public.nexus_analysis_outcomes;
+create policy nexus_analysis_outcomes_owner_select on public.nexus_analysis_outcomes for select to authenticated
+using (auth.uid() = user_id and exists (select 1 from public.nexus_analysis_runs a where a.id = analysis_id and a.user_id = auth.uid()));
+create policy nexus_analysis_outcomes_owner_insert on public.nexus_analysis_outcomes for insert to authenticated
+with check (auth.uid() = user_id and exists (select 1 from public.nexus_analysis_runs a where a.id = analysis_id and a.user_id = auth.uid()));
+
+drop policy if exists nexus_pattern_observations_owner_all on public.nexus_pattern_observations;
+create policy nexus_pattern_observations_owner_select on public.nexus_pattern_observations for select to authenticated
+using (auth.uid() = user_id and exists (select 1 from public.nexus_analysis_runs a where a.id = analysis_id and a.user_id = auth.uid()));
+create policy nexus_pattern_observations_owner_insert on public.nexus_pattern_observations for insert to authenticated
+with check (auth.uid() = user_id and exists (select 1 from public.nexus_analysis_runs a where a.id = analysis_id and a.user_id = auth.uid()));
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('nexus-private-library','nexus-private-library',false,52428800,
