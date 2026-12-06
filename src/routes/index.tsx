@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { evaluateConfluences } from "@/lib/nexus-analysis";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BrainCircuit, Check,
@@ -62,7 +63,8 @@ function Index() {
   const [stopPips, setStopPips] = useState("20");
   const [pipValue, setPipValue] = useState("10");
 
-  const confluences = Object.values(checked).filter(Boolean).length;
+  const evaluation = useMemo(() => evaluateConfluences(checked), [checked]);
+  const confluences = evaluation.count;
   const riskCash = Number(balance) > 0 && Number(riskPercent) > 0
     ? (Number(balance) * Number(riskPercent)) / 100 : 0;
   const lotSize = riskCash > 0 && Number(stopPips) > 0 && Number(pipValue) > 0
