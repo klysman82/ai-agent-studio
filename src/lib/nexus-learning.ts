@@ -33,6 +33,7 @@ export interface PatternSample {
 export interface PatternStats {
   patternKey: string;
   sampleSize: number;
+  resolvedSampleSize: number;
   targetHits: number;
   invalidations: number;
   unresolved: number;
@@ -57,27 +58,30 @@ export function buildAnalysisExplanation(input: AuditableAnalysis) {
 }
 
 /**
- * Descriptive stats only. This deliberately does not promote a pattern to a
- * trading rule: validation needs out-of-sample data, costs and owner approval.
+ * Descriptive stats only. Only resolved target/invalidation outcomes enter the
+ * rate and validation threshold. Ambiguous/unavailable/neither remain visible
+ * as unresolved and can never inflate the resolved sample count.
  */
 export function summarizePattern(patternKey: string, samples: PatternSample[]): PatternStats {
   const relevant = samples.filter((sample) => sample.patternKey === patternKey);
   const targetHits = relevant.filter((sample) => sample.outcome === "target_hit").length;
   const invalidations = relevant.filter((sample) => sample.outcome === "invalidation_hit").length;
-  const unresolved = relevant.length - targetHits - invalidations;
-  const resolved = targetHits + invalidations;
+  const resolvedSampleSize = targetHits + invalidations;
+  const unresolved = relevant.length - resolvedSampleSize;
   return {
     patternKey,
     sampleSize: relevant.length,
+    resolvedSampleSize,
     targetHits,
     invalidations,
     unresolved,
-    observedTargetRate: resolved ? targetHits / resolved : null,
-    state: relevant.length >= 30 ? "recurring_candidate" : "observed",
-    warning: "Taxa descritiva, não previsão. Exige custos, contexto comparável e validação fora da amostra.",
+    observedTargetRate: resolvedSampleSize ? targetHits / resolvedSampleSize : null,
+    state: resolvedSampleSize >= 30 ? "recurring_candidate" : "observed",
+    warning: "Taxa descritiva apenas entre resultados resolvidos; não é previsão. Exige custos, contexto comparável e validação fora da amostra.",
   };
 }
 
 export function canProposeValidation(stats: PatternStats, minimumSamples = 30): boolean {
-  return stats.sampleSize >= minimumSamples && stats.observedTargetRate !== null;
+  return Number.isInteger(minimumSamples) && minimumSamples > 0 &&
+    stats.resolvedSampleSize >= minimumSamples && stats.observedTargetRate !== null;
 }
