@@ -82,6 +82,8 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/knowledge'
     | '/audit'
+    | '/knowledge'
+    | '/audit'
     | '/.well-known/oauth-protected-resource'
     | '/.lovable/oauth/consent'
   fileRoutesByTo: FileRoutesByTo
@@ -89,6 +91,8 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/mcp'
+    | '/knowledge'
+    | '/audit'
     | '/.well-known/oauth-protected-resource'
     | '/.lovable/oauth/consent'
   id:
@@ -96,6 +100,8 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/mcp'
+    | '/knowledge'
+    | '/audit'
     | '/.well-known/oauth-protected-resource'
     | '/.lovable/oauth/consent'
   fileRoutesById: FileRoutesById
