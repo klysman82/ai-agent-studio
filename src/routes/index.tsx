@@ -69,12 +69,7 @@ function Index() {
     ? (Number(balance) * Number(riskPercent)) / 100 : 0;
   const lotSize = riskCash > 0 && Number(stopPips) > 0 && Number(pipValue) > 0
     ? riskCash / (Number(stopPips) * Number(pipValue)) : 0;
-  const analysisStatus = useMemo(() => {
-    const essential = checked.trend && checked.structure && checked.trigger;
-    if (confluences >= 5 && essential) return "strong";
-    if (confluences >= 3 && essential) return "watch";
-    return "wait";
-  }, [checked, confluences]);
+  const analysisStatus = evaluation.status;
 
   const openTab = (next: Tab) => {
     setTab(next);
