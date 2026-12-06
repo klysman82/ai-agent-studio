@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { evaluateConfluences } from "@/lib/nexus-analysis";
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Bell, BrainCircuit, Check,
+  Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, Check, ClipboardList,
   ChevronDown, CircleAlert, CircleHelp, Crosshair, Gauge, LayoutDashboard,
   LineChart, Menu, Moon, Search, Settings2, ShieldCheck, SlidersHorizontal,
   Sparkles, Target, TrendingDown, TrendingUp, Wallet, X, Zap,
@@ -89,6 +89,8 @@ function Index() {
           <button className={tab === "overview" ? "active" : ""} onClick={() => openTab("overview")}><LayoutDashboard size={18} /> Visão geral</button>
           <button className={tab === "analyzer" ? "active" : ""} onClick={() => openTab("analyzer")}><Crosshair size={18} /> Analisador técnico <span className="nav-tag">MVP</span></button>
           <button className={tab === "risk" ? "active" : ""} onClick={() => openTab("risk")}><Wallet size={18} /> Gestão de risco</button>
+          <a href="/knowledge" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"><BookOpen size={18} /> Biblioteca de conhecimento</a>
+          <a href="/audit" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"><ClipboardList size={18} /> Auditoria e aprendizado</a>
         </nav>
         <div className="nexus-sidebar-divider" />
         <div className="nexus-workspace-label">METODOLOGIA</div>
