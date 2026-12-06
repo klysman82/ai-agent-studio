@@ -44,6 +44,12 @@ jobs:
           src/lib/nexus-risk.ts
           src/lib/nexus-analysis.test.ts
           src/lib/nexus-risk.test.ts
+          src/lib/nexus-learning.ts
+          src/lib/nexus-learning.test.ts
+          src/lib/nexus-library.ts
+          src/routes/index.tsx
+          src/routes/audit.tsx
+          src/routes/knowledge.tsx
 
       - name: Run automated tests
         run: bun run test
