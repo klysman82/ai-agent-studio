@@ -4,14 +4,74 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { supabase } from "@/integrations/supabase/client";
+
+function PrivateAccessGate({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const [authorized, setAuthorized] = useState(false);
+
+  useEffect(() => {
+    if (pathname === "/login") {
+      setAuthorized(true);
+      return;
+    }
+
+    let active = true;
+    setAuthorized(false);
+
+    async function verifyAccess() {
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
+      if (!active) return;
+      if (sessionError || !session) {
+        window.location.replace("/login");
+        return;
+      }
+
+      const { data: isOwner, error: ownerError } = await supabase.rpc("nexus_is_owner");
+      if (!active) return;
+
+      if (ownerError || isOwner !== true) {
+        await supabase.auth.signOut();
+        if (active) window.location.replace("/login?reason=private");
+        return;
+      }
+
+      setAuthorized(true);
+    }
+
+    void verifyAccess();
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  if (pathname === "/login") return <>{children}</>;
+
+  if (!authorized) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background px-6">
+        <p className="text-sm text-muted-foreground" role="status">
+          Verificando acesso privado…
+        </p>
+      </main>
+    );
+  }
+
+  return <>{children}</>;
+}
 
 function NotFoundComponent() {
   return (
@@ -92,10 +152,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap",
       },
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
@@ -124,8 +181,9 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <PrivateAccessGate>
+        <Outlet />
+      </PrivateAccessGate>
     </QueryClientProvider>
   );
 }
