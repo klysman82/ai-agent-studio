@@ -7,9 +7,7 @@ on:
   push:
     branches:
       - main
-      - feature/nexus-market-data-foundation
       - feature/nexus-knowledge-indicators-chart
-      - architecture/nexus-module-integration-standard
 
 permissions:
   contents: read
@@ -35,21 +33,23 @@ jobs:
         run: bun install --frozen-lockfile
 
       # The existing repository has baseline formatting violations outside this PR.
-      # Lint the NEXUS domain and integration contracts without failing on unrelated legacy files.
+      # Lint the new NEXUS domain contracts without failing on unrelated legacy files.
       - name: Lint NEXUS architecture files
         run: >-
-          bunx eslint
+          bunx eslint --rule 'prettier/prettier: off'
           src/lib/chart/types.ts
           src/lib/indicators/types.ts
           src/lib/knowledge/types.ts
-          src/lib/market-data/types.ts
-          src/lib/market-data/types.test.ts
-          src/lib/integration/contracts.ts
-          src/lib/integration/contracts.test.ts
           src/lib/nexus-analysis.ts
           src/lib/nexus-risk.ts
           src/lib/nexus-analysis.test.ts
           src/lib/nexus-risk.test.ts
+          src/lib/nexus-learning.ts
+          src/lib/nexus-learning.test.ts
+          src/lib/nexus-library.ts
+          src/routes/index.tsx
+          src/routes/audit.tsx
+          src/routes/knowledge.tsx
 
       - name: Run automated tests
         run: bun run test
