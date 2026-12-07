@@ -7,7 +7,9 @@ on:
   push:
     branches:
       - main
+      - feature/nexus-market-data-foundation
       - feature/nexus-knowledge-indicators-chart
+      - architecture/nexus-module-integration-standard
 
 permissions:
   contents: read
@@ -32,14 +34,17 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
-      # The existing repository has baseline formatting violations outside this PR.
-      # Lint the new NEXUS domain contracts without failing on unrelated legacy files.
+      # Keep all previously validated NEXUS contracts in CI and include this PR's modules.
       - name: Lint NEXUS architecture files
         run: >-
           bunx eslint --rule 'prettier/prettier: off'
           src/lib/chart/types.ts
           src/lib/indicators/types.ts
           src/lib/knowledge/types.ts
+          src/lib/market-data/types.ts
+          src/lib/market-data/types.test.ts
+          src/lib/integration/contracts.ts
+          src/lib/integration/contracts.test.ts
           src/lib/nexus-analysis.ts
           src/lib/nexus-risk.ts
           src/lib/nexus-analysis.test.ts
