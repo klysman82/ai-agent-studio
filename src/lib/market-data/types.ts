@@ -80,6 +80,11 @@ export function validateCandles(candles: MarketCandle[]): string[] {
   if (candles.length === 0) return ["A série não contém candles."];
 
   candles.forEach((candle, index) => {
+    // Validate volume independently so another invalid field cannot hide it.
+    if (candle.volume !== null && (!Number.isFinite(candle.volume) || candle.volume < 0)) {
+      issues.push(`Candle ${index}: volume inválido.`);
+    }
+
     const values = [candle.time, candle.open, candle.high, candle.low, candle.close];
     if (!values.every(Number.isFinite)) {
       issues.push(`Candle ${index}: contém valores não numéricos.`);
@@ -99,9 +104,6 @@ export function validateCandles(candles: MarketCandle[]): string[] {
     }
     if (candle.time <= previousTime) {
       issues.push(`Candle ${index}: candles fora de ordem ou horário duplicado.`);
-    }
-    if (candle.volume !== null && (!Number.isFinite(candle.volume) || candle.volume < 0)) {
-      issues.push(`Candle ${index}: volume inválido.`);
     }
     previousTime = candle.time;
   });
