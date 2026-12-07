@@ -50,6 +50,9 @@ jobs:
           src/lib/nexus-risk.ts
           src/lib/nexus-analysis.test.ts
           src/lib/nexus-risk.test.ts
+          src/routes/login.tsx
+          src/routes/__root.tsx
+          src/integrations/supabase/types.ts
 
       - name: Run automated tests
         run: bun run test
