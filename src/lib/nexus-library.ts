@@ -1,0 +1,165 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AuditableAnalysis, Outcome } from "@/lib/nexus-learning";
+import { summarizePattern, type PatternSample } from "@/lib/nexus-learning";
+
+const db = supabase as unknown as SupabaseClient;
+const BUCKET = "nexus-private-library";
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
+const ALLOWED_EXTENSIONS = new Set(["pdf", "txt", "md", "csv", "docx", "xlsx", "png", "jpg", "jpeg", "webp"]);
+
+function extensionOf(name: string) {
+  return name.split(".").pop()?.toLowerCase() ?? "";
+}
+
+async function requireUser() {
+  const { data, error } = await db.auth.getUser();
+  if (error) throw error;
+  if (!data.user) throw new Error("Entre na sua conta para usar a biblioteca privada do NEXUS.");
+  return data.user;
+}
+
+export async function listKnowledgeDocuments() {
+  await requireUser();
+  const { data, error } = await db
+    .from("nexus_knowledge_documents")
+    .select("id,title,original_name,mime_type,byte_size,status,page_count,version,created_at")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+/** Uploads into a private bucket and records metadata. Extraction is queued for a worker. */
+export async function uploadKnowledgeDocument(file: File) {
+  const user = await requireUser();
+  const extension = extensionOf(file.name);
+  if (!ALLOWED_EXTENSIONS.has(extension)) throw new Error("Formato não permitido.");
+  if (!file.size || file.size > MAX_FILE_BYTES) throw new Error("O arquivo deve ter até 50 MB.");
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const storagePath = user.id + "/" + crypto.randomUUID() + "-" + safeName;
+  const { error: uploadError } = await db.storage.from(BUCKET).upload(storagePath, file, {
+    contentType: file.type || "application/octet-stream",
+    upsert: false,
+  });
+  if (uploadError) throw uploadError;
+
+  const { data, error } = await db.from("nexus_knowledge_documents").insert({
+    user_id: user.id,
+    title: file.name.replace(/\.[^.]+$/, ""),
+    original_name: file.name,
+    storage_path: storagePath,
+    mime_type: file.type || "application/octet-stream",
+    byte_size: file.size,
+    status: "queued",
+  }).select("id,title,original_name,status,created_at").single();
+
+  if (error) {
+    await db.storage.from(BUCKET).remove([storagePath]);
+    throw error;
+  }
+  return data;
+}
+
+export async function createAnalysisSnapshot(input: AuditableAnalysis) {
+  const user = await requireUser();
+  const explanation = {
+    evidence: input.evidence,
+    opposingEvidence: input.opposingEvidence,
+    rationale: input.rationale,
+    limitations: input.limitations,
+  };
+  const { data, error } = await db.from("nexus_analysis_runs").insert({
+    user_id: user.id,
+    symbol: input.symbol,
+    timeframe_context: input.timeframes,
+    market_evidence: { reportType: "auditable", evidence: explanation.evidence },
+    knowledge_evidence: input.evidence.filter((item) => item.kind === "retrieved_reference"),
+    methodology: [],
+    findings: input.evidence,
+    opposing_evidence: input.opposingEvidence,
+    decision: input.decision,
+    decision_rationale: input.rationale,
+    limitations: input.limitations,
+    engine_version: input.engineVersion,
+    ruleset_version: input.rulesetVersion,
+  }).select("id,created_at").single();
+  if (error) throw error;
+  return data;
+}
+
+export async function recordAnalysisOutcome(input: {
+  analysisId: string;
+  reviewHorizon: string;
+  outcome: Outcome;
+  notes?: string;
+}) {
+  const user = await requireUser();
+  const { data, error } = await db.from("nexus_analysis_outcomes").insert({
+    analysis_id: input.analysisId,
+    user_id: user.id,
+    review_horizon: input.reviewHorizon,
+    outcome: input.outcome,
+    notes: input.notes ?? null,
+  }).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function listAnalysisHistory() {
+  await requireUser();
+  const { data, error } = await db.from("nexus_analysis_runs")
+    .select("id,symbol,decision,decision_rationale,created_at,engine_version,ruleset_version,nexus_analysis_outcomes(outcome,review_horizon,reviewed_at)")
+    .order("created_at", { ascending: false }).limit(100);
+  if (error) throw error;
+  return data;
+}
+
+export async function recordPatternObservation(input: {
+  analysisId: string;
+  patternKey: string;
+  features: Record<string, unknown>;
+}) {
+  const user = await requireUser();
+  const { data, error } = await db.from("nexus_pattern_observations").insert({
+    analysis_id: input.analysisId,
+    user_id: user.id,
+    pattern_key: input.patternKey,
+    features: input.features,
+    state: "observed",
+  }).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function getPatternLearningSummary() {
+  await requireUser();
+  const { data, error } = await db.from("nexus_pattern_observations").select("pattern_key,outcome");
+  if (error) throw error;
+  const groups = new Map<string, PatternSample[]>();
+  for (const row of data ?? []) {
+    const samples = groups.get(row.pattern_key) ?? [];
+    if (row.outcome) samples.push({ patternKey: row.pattern_key, outcome: row.outcome as Outcome });
+    groups.set(row.pattern_key, samples);
+  }
+  return Array.from(groups.entries()).map(([patternKey, samples]) => summarizePattern(patternKey, samples));
+}
+
+export async function createLearningProposal(input: {
+  patternKey: string;
+  sampleSize: number;
+  evidenceSummary: Record<string, unknown>;
+  proposedChange: Record<string, unknown>;
+}) {
+  const user = await requireUser();
+  if (input.sampleSize < 30) throw new Error("São necessárias pelo menos 30 observações para abrir uma proposta de validação.");
+  const { data, error } = await db.from("nexus_learning_proposals").insert({
+    user_id: user.id,
+    pattern_key: input.patternKey,
+    sample_size: input.sampleSize,
+    evidence_summary: input.evidenceSummary,
+    proposed_change: input.proposedChange,
+    validation_status: "proposed",
+  }).select().single();
+  if (error) throw error;
+  return data;
+}
