@@ -110,11 +110,7 @@ export function validateCandles(candles: MarketCandle[]): string[] {
 }
 
 /** Freshness is explicit and deterministic; callers provide the current time. */
-export function isMarketDataFresh(
-  dataTimestamp: number,
-  now: number,
-  maxAgeMs: number,
-): boolean {
+export function isMarketDataFresh(dataTimestamp: number, now: number, maxAgeMs: number): boolean {
   return (
     Number.isFinite(dataTimestamp) &&
     Number.isFinite(now) &&
