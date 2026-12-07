@@ -190,14 +190,14 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   update public.nexus_pattern_observations
   set outcome = new.outcome
   where analysis_id = new.analysis_id and user_id = new.user_id;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists nexus_outcome_sync_patterns on public.nexus_analysis_outcomes;
 create trigger nexus_outcome_sync_patterns
