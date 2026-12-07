@@ -147,7 +147,8 @@ begin
     execute format('drop policy if exists %I on public.%I', t || '_owner_all', t);
     execute format('create policy %I on public.%I for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id)', t || '_owner_all', t);
   end loop;
-end $;
+end;
+$;
 
 -- Passage ownership must also match the parent document; matching user_id alone
 -- is insufficient because foreign keys do not enforce parent-row RLS.
