@@ -1,1 +1,5 @@
 project_id = "kjvungzmbosmrbcnijss"
+
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/nexus_allow_owner_signup"
