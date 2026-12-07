@@ -139,9 +139,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "NEXUS Market AI" },
-      { name: "description", content: "NEXUS Market AI — futuro agente de inteligência e análise de mercados financeiros." },
+      {
+        name: "description",
+        content:
+          "NEXUS Market AI — futuro agente de inteligência e análise de mercados financeiros.",
+      },
       { property: "og:title", content: "NEXUS Market AI" },
-      { property: "og:description", content: "Agente de inteligência e análise de mercados financeiros." },
+      {
+        property: "og:description",
+        content: "Agente de inteligência e análise de mercados financeiros.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
