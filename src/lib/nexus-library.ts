@@ -1,9 +1,9 @@
-import { supabase } from "@/integrations/supabase/client";
+import { nexusSupabase } from "@/integrations/supabase/nexusClient";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AuditableAnalysis, Outcome } from "@/lib/nexus-learning";
 import { summarizePattern, type PatternSample } from "@/lib/nexus-learning";
 
-const db = supabase as unknown as SupabaseClient;
+const db = nexusSupabase as unknown as SupabaseClient;
 const BUCKET = "nexus-private-library";
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(["pdf", "txt", "md", "csv", "docx", "xlsx", "png", "jpg", "jpeg", "webp"]);
