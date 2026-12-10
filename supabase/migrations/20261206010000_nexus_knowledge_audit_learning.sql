@@ -262,6 +262,29 @@ for each row execute function public.nexus_sync_pattern_outcome();
 revoke all on function public.nexus_sync_pattern_outcome() from public, anon, authenticated;
 revoke all on function public.nexus_validate_learning_proposal() from public, anon, authenticated;
 
+-- Explicit Data API grants are required for tables created after Supabase's
+-- 2026-10-30 exposure change. No anonymous access is granted.
+grant usage on schema public to authenticated, service_role;
+grant select, insert on public.nexus_knowledge_documents to authenticated;
+grant select on public.nexus_knowledge_passages to authenticated;
+grant select, insert on public.nexus_analysis_runs to authenticated;
+grant select, insert on public.nexus_analysis_outcomes to authenticated;
+grant select, insert on public.nexus_pattern_observations to authenticated;
+grant select, insert on public.nexus_learning_proposals to authenticated;
+grant select, insert, update, delete on public.nexus_indicators to authenticated;
+grant select, insert, update, delete on public.nexus_chart_annotations to authenticated;
+
+-- Trusted workers use the service role and remain subject to explicit server-side
+-- authorization in their own code; this role is never exposed in browser clients.
+grant select, insert, update, delete on public.nexus_knowledge_documents to service_role;
+grant select, insert, update, delete on public.nexus_knowledge_passages to service_role;
+grant select, insert, update, delete on public.nexus_analysis_runs to service_role;
+grant select, insert, update, delete on public.nexus_analysis_outcomes to service_role;
+grant select, insert, update, delete on public.nexus_pattern_observations to service_role;
+grant select, insert, update, delete on public.nexus_learning_proposals to service_role;
+grant select, insert, update, delete on public.nexus_indicators to service_role;
+grant select, insert, update, delete on public.nexus_chart_annotations to service_role;
+
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('nexus-private-library','nexus-private-library',false,52428800,
   array['application/pdf','text/plain','text/markdown','text/csv',
@@ -276,6 +299,4 @@ with check (bucket_id = 'nexus-private-library' and (storage.foldername(name))[1
 drop policy if exists nexus_private_files_owner_select on storage.objects;
 create policy nexus_private_files_owner_select on storage.objects for select to authenticated
 using (bucket_id = 'nexus-private-library' and (storage.foldername(name))[1] = auth.uid()::text);
-drop policy if exists nexus_private_files_owner_delete on storage.objects;
-create policy nexus_private_files_owner_delete on storage.objects for delete to authenticated
-using (bucket_id = 'nexus-private-library' and (storage.foldername(name))[1] = auth.uid()::text);
+-- File deletion is intentionally withheld until metadata and object deletion are atomic.
