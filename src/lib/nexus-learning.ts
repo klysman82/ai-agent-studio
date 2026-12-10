@@ -60,8 +60,8 @@ export function buildAnalysisExplanation(input: AuditableAnalysis) {
 
 /**
  * Descriptive stats only. Only resolved target/invalidation/neither outcomes enter the
- * rate and validation threshold. Ambiguous/unavailable/neither remain visible
- * as unresolved and can never inflate the resolved sample count.
+ * rate and validation threshold. Ambiguous/unavailable remain unresolved;
+ * 'neither' is a resolved outcome but is not counted as a target hit.
  */
 export function summarizePattern(patternKey: string, samples: PatternSample[]): PatternStats {
   const relevant = samples.filter((sample) => sample.patternKey === patternKey);
