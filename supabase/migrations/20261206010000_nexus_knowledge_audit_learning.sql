@@ -308,4 +308,6 @@ with check (bucket_id = 'nexus-private-library' and (storage.foldername(name))[1
 drop policy if exists nexus_private_files_owner_select on storage.objects;
 create policy nexus_private_files_owner_select on storage.objects for select to authenticated
 using (bucket_id = 'nexus-private-library' and (storage.foldername(name))[1] = auth.uid()::text);
--- File deletion is intentionally withheld until metadata and object deletion are atomic.
+drop policy if exists nexus_private_files_owner_delete on storage.objects;
+create policy nexus_private_files_owner_delete on storage.objects for delete to authenticated
+using (bucket_id = 'nexus-private-library' and (storage.foldername(name))[1] = auth.uid()::text);
