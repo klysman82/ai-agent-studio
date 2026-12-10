@@ -7,6 +7,18 @@ const db = nexusSupabase as unknown as SupabaseClient;
 const BUCKET = "nexus-private-library";
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(["pdf", "txt", "md", "csv", "docx", "xlsx", "png", "jpg", "jpeg", "webp"]);
+const MIME_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  txt: "text/plain",
+  md: "text/markdown",
+  csv: "text/csv",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+};
 
 function extensionOf(name: string) {
   return name.split(".").pop()?.toLowerCase() ?? "";
@@ -35,10 +47,11 @@ export async function uploadKnowledgeDocument(file: File) {
   const extension = extensionOf(file.name);
   if (!ALLOWED_EXTENSIONS.has(extension)) throw new Error("Formato não permitido.");
   if (!file.size || file.size > MAX_FILE_BYTES) throw new Error("O arquivo deve ter até 50 MB.");
+  const mimeType = MIME_TYPES[extension];
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const storagePath = user.id + "/" + crypto.randomUUID() + "-" + safeName;
   const { error: uploadError } = await db.storage.from(BUCKET).upload(storagePath, file, {
-    contentType: file.type || "application/octet-stream",
+    contentType: mimeType,
     upsert: false,
   });
   if (uploadError) throw uploadError;
@@ -48,7 +61,7 @@ export async function uploadKnowledgeDocument(file: File) {
     title: file.name.replace(/\.[^.]+$/, ""),
     original_name: file.name,
     storage_path: storagePath,
-    mime_type: file.type || "application/octet-stream",
+    mime_type: mimeType,
     byte_size: file.size,
     status: "queued",
   }).select("id,title,original_name,status,created_at").single();
