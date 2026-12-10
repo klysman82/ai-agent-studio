@@ -15,7 +15,7 @@ describe("NEXUS pattern learning", () => {
     expect(canProposeValidation(result)).toBe(false);
   });
 
-  it("does not treat ambiguous, unavailable or neither as resolved outcomes", () => {
+  it("counts neither as resolved but keeps ambiguous and unavailable unresolved", () => {
     const samples: PatternSample[] = [
       { patternKey: "setup-a", outcome: "target_hit" },
       { patternKey: "setup-a", outcome: "ambiguous" },
