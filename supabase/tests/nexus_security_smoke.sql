@@ -14,6 +14,7 @@ do $$
 declare
   v_analysis_id uuid;
   v_document_id uuid;
+  v_error text;
 begin
   insert into storage.objects (bucket_id, name)
   values ('nexus-private-library', auth.uid()::text || '/manual.pdf');
@@ -48,6 +49,20 @@ begin
   ) then
     raise exception 'Manual report incorrectly entered trusted pattern learning';
   end if;
+
+  -- A manual report must not satisfy the 30-result learning threshold.
+  begin
+    insert into public.nexus_learning_proposals (
+      user_id, pattern_key, sample_size, proposed_change
+    ) values (
+      auth.uid(), 'EURUSD:H4:MANUAL', 30, '{"rule":"smoke_test"}'
+    );
+    raise exception 'Manual reports incorrectly satisfied the learning threshold';
+  exception
+    when raise_exception then
+      get stacked diagnostics v_error = message_text;
+      if v_error not like 'A proposta exige%' then raise; end if;
+  end;
 
   -- Browser clients cannot mark their own report as trusted.
   begin
@@ -91,6 +106,24 @@ begin
     where name = '11111111-1111-4111-8111-111111111111/manual.pdf'
   ) then
     raise exception 'Cross-user storage isolation failed';
+  end if;
+  if exists (
+    select 1 from public.nexus_analysis_runs
+    where id = v_analysis_id
+  ) then
+    raise exception 'Cross-user analysis history isolation failed';
+  end if;
+  if exists (
+    select 1 from public.nexus_analysis_outcomes
+    where analysis_id = v_analysis_id
+  ) then
+    raise exception 'Cross-user outcome isolation failed';
+  end if;
+  if exists (
+    select 1 from public.nexus_pattern_observations
+    where analysis_id = v_analysis_id
+  ) then
+    raise exception 'Cross-user pattern isolation failed';
   end if;
 end;
 $$;
