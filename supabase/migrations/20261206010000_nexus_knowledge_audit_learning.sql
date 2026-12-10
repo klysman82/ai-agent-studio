@@ -152,7 +152,7 @@ begin
     execute format('create policy %I on public.%I for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id)', t || '_owner_all', t);
   end loop;
 end;
-$;
+$$;
 
 -- Documents can be created by their owner only in the queued state.
 -- Processing metadata and passage content are reserved for a trusted worker.
