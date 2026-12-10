@@ -129,3 +129,41 @@ end;
 $$;
 
 reset role;
+
+-- Only a trusted server role can verify the 24h result; it is synced to learning.
+set role service_role;
+update public.nexus_analysis_outcomes o
+set outcome_source = 'trusted_feed', is_verified = true
+from public.nexus_analysis_runs a
+where o.analysis_id = a.id
+  and a.symbol = 'EURUSD'
+  and a.decision_rationale = 'Smoke test'
+  and o.review_horizon = '24h';
+reset role;
+
+-- A later 48h manual report must not overwrite the trusted 24h learning outcome.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+insert into public.nexus_analysis_outcomes (
+  analysis_id, user_id, review_horizon, outcome
+)
+select a.id, auth.uid(), '48h', 'neither'
+from public.nexus_analysis_runs a
+where a.symbol = 'EURUSD' and a.decision_rationale = 'Smoke test';
+
+do $$
+begin
+  if not exists (
+    select 1
+    from public.nexus_pattern_observations p
+    join public.nexus_analysis_runs a on a.id = p.analysis_id
+    where a.symbol = 'EURUSD'
+      and a.decision_rationale = 'Smoke test'
+      and p.outcome = 'target_hit'
+  ) then
+    raise exception 'Trusted 24h outcome was not synchronized to pattern learning';
+  end if;
+end;
+$$;
+
+reset role;
