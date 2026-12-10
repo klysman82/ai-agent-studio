@@ -106,12 +106,18 @@ jobs:
         run: |
           query="select current_database() as database_name, current_user as execution_role, current_timestamp as checked_at, coalesce((select json_agg(table_name order by table_name) from information_schema.tables where table_schema = 'public' and table_name like 'nexus_%'), '[]'::json) as nexus_tables, to_regclass('supabase_migrations.schema_migrations') is not null as migration_history_exists"
           payload=$(jq -n --arg query "$query" '{query: $query}')
-          curl --silent --show-error --request POST \
+          response_file=$(mktemp)
+          status=$(curl --silent --show-error --output "$response_file" --write-out "%{http_code}" --request POST \
             "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_ID/database/query/read-only" \
             --header "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             --header "Content-Type: application/json" \
-            --data "$payload" \
-            --write-out "\\nHTTP_STATUS=%{http_code}\\n"
+            --data "$payload")
+          cat "$response_file"
+          echo "HTTP_STATUS=$status"
+          if [ "$status" != "201" ]; then
+            echo "::warning::External Supabase read-only audit could not complete."
+            exit 1
+          fi
 
       # Keep all previously validated NEXUS contracts in CI and include this PR's modules.
       - name: Lint NEXUS architecture files
