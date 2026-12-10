@@ -15,7 +15,7 @@ function extensionOf(name: string) {
 async function requireUser() {
   const { data, error } = await db.auth.getUser();
   if (error) throw error;
-  if (!data.user) throw new Error("Entre na sua conta para usar a biblioteca privada do NEXUS.");
+  if (!data.user) throw new Error("Entre na conta externa do NEXUS em /audit ou /knowledge antes de salvar análises ou usar a biblioteca.");
   return data.user;
 }
 
