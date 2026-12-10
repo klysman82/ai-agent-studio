@@ -99,6 +99,8 @@ export async function recordAnalysisOutcome(input: {
     user_id: user.id,
     review_horizon: input.reviewHorizon,
     outcome: input.outcome,
+    outcome_source: "manual",
+    is_verified: false,
     notes: input.notes ?? null,
   }).select().single();
   if (error) throw error;
@@ -108,7 +110,7 @@ export async function recordAnalysisOutcome(input: {
 export async function listAnalysisHistory() {
   await requireUser();
   const { data, error } = await db.from("nexus_analysis_runs")
-    .select("id,symbol,decision,decision_rationale,created_at,engine_version,ruleset_version,nexus_analysis_outcomes(outcome,review_horizon,reviewed_at)")
+    .select("id,symbol,decision,decision_rationale,created_at,engine_version,ruleset_version,nexus_analysis_outcomes(outcome,outcome_source,is_verified,review_horizon,reviewed_at)")
     .order("created_at", { ascending: false }).limit(100);
   if (error) throw error;
   return data;
@@ -133,7 +135,7 @@ export async function recordPatternObservation(input: {
 
 export async function getPatternLearningSummary() {
   await requireUser();
-  const { data, error } = await db.from("nexus_pattern_observations").select("pattern_key,outcome");
+  const { data, error } = await db.from("nexus_pattern_observations").select("pattern_key,outcome").eq("outcome", "target_hit");
   if (error) throw error;
   const groups = new Map<string, PatternSample[]>();
   for (const row of data ?? []) {
