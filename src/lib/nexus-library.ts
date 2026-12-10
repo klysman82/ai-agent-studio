@@ -47,7 +47,7 @@ export async function uploadKnowledgeDocument(file: File) {
   const extension = extensionOf(file.name);
   if (!ALLOWED_EXTENSIONS.has(extension)) throw new Error("Formato não permitido.");
   if (!file.size || file.size > MAX_FILE_BYTES) throw new Error("O arquivo deve ter até 50 MB.");
-  const mimeType = MIME_TYPES[extension];
+  const mimeType = MIME_TYPES[extension]!;
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const storagePath = user.id + "/" + crypto.randomUUID() + "-" + safeName;
   const { error: uploadError } = await db.storage.from(BUCKET).upload(storagePath, file, {
