@@ -135,7 +135,7 @@ export async function recordPatternObservation(input: {
 
 export async function getPatternLearningSummary() {
   await requireUser();
-  const { data, error } = await db.from("nexus_pattern_observations").select("pattern_key,outcome").eq("outcome", "target_hit");
+  const { data, error } = await db.from("nexus_pattern_observations").select("pattern_key,outcome").not("outcome", "is", null);
   if (error) throw error;
   const groups = new Map<string, PatternSample[]>();
   for (const row of data ?? []) {
