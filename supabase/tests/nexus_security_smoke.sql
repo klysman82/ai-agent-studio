@@ -15,6 +15,9 @@ declare
   v_analysis_id uuid;
   v_document_id uuid;
 begin
+  insert into storage.objects (bucket_id, name)
+  values ('nexus-private-library', auth.uid()::text || '/manual.pdf');
+
   insert into public.nexus_knowledge_documents (
     user_id, title, original_name, storage_path, mime_type, byte_size, status
   ) values (
@@ -82,6 +85,12 @@ begin
     where user_id = '11111111-1111-4111-8111-111111111111'
   ) then
     raise exception 'Cross-user document isolation failed';
+  end if;
+  if exists (
+    select 1 from storage.objects
+    where name = '11111111-1111-4111-8111-111111111111/manual.pdf'
+  ) then
+    raise exception 'Cross-user storage isolation failed';
   end if;
 end;
 $$;
