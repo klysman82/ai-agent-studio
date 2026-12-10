@@ -64,7 +64,7 @@ create index if not exists nexus_analysis_user_created on public.nexus_analysis_
 
 create table if not exists public.nexus_analysis_outcomes (
   id uuid primary key default gen_random_uuid(),
-  analysis_id uuid not null unique references public.nexus_analysis_runs(id) on delete cascade,
+  analysis_id uuid not null references public.nexus_analysis_runs(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   reviewed_at timestamptz not null default now(),
   review_horizon text not null,
@@ -73,7 +73,11 @@ create table if not exists public.nexus_analysis_outcomes (
   max_adverse_excursion numeric,
   costs jsonb not null default '{}'::jsonb,
   notes text,
-  created_at timestamptz not null default now()
+  outcome_source text not null default 'manual' check (outcome_source in ('manual','trusted_feed')),
+  is_verified boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (analysis_id, review_horizon),
+  check ((is_verified and outcome_source = 'trusted_feed') or (not is_verified and outcome_source = 'manual'))
 );
 
 create table if not exists public.nexus_pattern_observations (
@@ -218,7 +222,7 @@ drop policy if exists nexus_analysis_outcomes_owner_all on public.nexus_analysis
 create policy nexus_analysis_outcomes_owner_select on public.nexus_analysis_outcomes for select to authenticated
 using (auth.uid() = user_id and exists (select 1 from public.nexus_analysis_runs a where a.id = analysis_id and a.user_id = auth.uid()));
 create policy nexus_analysis_outcomes_owner_insert on public.nexus_analysis_outcomes for insert to authenticated
-with check (auth.uid() = user_id and exists (select 1 from public.nexus_analysis_runs a where a.id = analysis_id and a.user_id = auth.uid()));
+with check (auth.uid() = user_id and outcome_source = 'manual' and is_verified = false and exists (select 1 from public.nexus_analysis_runs a where a.id = analysis_id and a.user_id = auth.uid()));
 
 drop policy if exists nexus_pattern_observations_owner_all on public.nexus_pattern_observations;
 create policy nexus_pattern_observations_owner_select on public.nexus_pattern_observations for select to authenticated
@@ -234,7 +238,10 @@ set search_path = pg_catalog, public
 as $$
 begin
   update public.nexus_pattern_observations
-  set outcome = new.outcome
+  set outcome = case
+    when new.is_verified and new.outcome_source = 'trusted_feed' then new.outcome
+    else null
+  end
   where analysis_id = new.analysis_id and user_id = new.user_id;
   return new;
 end;
@@ -242,7 +249,7 @@ $$;
 
 drop trigger if exists nexus_outcome_sync_patterns on public.nexus_analysis_outcomes;
 create trigger nexus_outcome_sync_patterns
-after insert on public.nexus_analysis_outcomes
+after insert or update on public.nexus_analysis_outcomes
 for each row execute function public.nexus_sync_pattern_outcome();
 
 -- Trigger-only function: prevent direct invocation by API roles.
