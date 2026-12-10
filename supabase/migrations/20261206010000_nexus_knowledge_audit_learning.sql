@@ -19,13 +19,14 @@ create table if not exists public.nexus_knowledge_documents (
   page_count integer,
   version integer not null default 1,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  unique (id, user_id)
 );
 create index if not exists nexus_docs_user_created on public.nexus_knowledge_documents(user_id, created_at desc);
 
 create table if not exists public.nexus_knowledge_passages (
   id uuid primary key default gen_random_uuid(),
-  document_id uuid not null references public.nexus_knowledge_documents(id) on delete cascade,
+  document_id uuid not null,
   user_id uuid not null references auth.users(id) on delete cascade,
   page_number integer,
   section_title text,
@@ -33,6 +34,7 @@ create table if not exists public.nexus_knowledge_passages (
   embedding extensions.vector(1536),
   metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
+  foreign key (document_id, user_id) references public.nexus_knowledge_documents(id, user_id) on delete cascade,
   check (page_number is null or page_number > 0)
 );
 create index if not exists nexus_passages_document on public.nexus_knowledge_passages(document_id, page_number);
@@ -58,13 +60,14 @@ create table if not exists public.nexus_analysis_runs (
   ruleset_version text not null,
   prompt_version text,
   model_provider text,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique (id, user_id)
 );
 create index if not exists nexus_analysis_user_created on public.nexus_analysis_runs(user_id, created_at desc);
 
 create table if not exists public.nexus_analysis_outcomes (
   id uuid primary key default gen_random_uuid(),
-  analysis_id uuid not null references public.nexus_analysis_runs(id) on delete cascade,
+  analysis_id uuid not null,
   user_id uuid not null references auth.users(id) on delete cascade,
   reviewed_at timestamptz not null default now(),
   review_horizon text not null check (review_horizon in ('24h','48h','5d')),
@@ -77,19 +80,21 @@ create table if not exists public.nexus_analysis_outcomes (
   is_verified boolean not null default false,
   created_at timestamptz not null default now(),
   unique (analysis_id, review_horizon),
+  foreign key (analysis_id, user_id) references public.nexus_analysis_runs(id, user_id) on delete cascade,
   check ((is_verified and outcome_source = 'trusted_feed') or (not is_verified and outcome_source = 'manual'))
 );
 
 create table if not exists public.nexus_pattern_observations (
   id uuid primary key default gen_random_uuid(),
-  analysis_id uuid not null references public.nexus_analysis_runs(id) on delete cascade,
+  analysis_id uuid not null,
   user_id uuid not null references auth.users(id) on delete cascade,
   pattern_key text not null,
   features jsonb not null default '{}'::jsonb,
   outcome text check (outcome in ('target_hit','invalidation_hit','neither','ambiguous','unavailable')),
   state text not null default 'observed' check (state in ('observed','recurring_candidate','under_validation','validated','rejected','retired')),
   created_at timestamptz not null default now(),
-  unique (analysis_id, pattern_key)
+  unique (analysis_id, pattern_key),
+  foreign key (analysis_id, user_id) references public.nexus_analysis_runs(id, user_id) on delete cascade
 );
 create index if not exists nexus_pattern_user_key on public.nexus_pattern_observations(user_id, pattern_key);
 
@@ -164,6 +169,10 @@ create policy nexus_knowledge_documents_owner_insert on public.nexus_knowledge_d
     auth.uid() = user_id
     and status = 'queued'
     and (storage.foldername(storage_path))[1] = auth.uid()::text
+    and exists (
+      select 1 from storage.objects o
+      where o.bucket_id = 'nexus-private-library' and o.name = storage_path
+    )
   );
 
 drop policy if exists nexus_knowledge_passages_owner_all on public.nexus_knowledge_passages;
