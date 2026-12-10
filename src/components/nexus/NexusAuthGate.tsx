@@ -57,6 +57,7 @@ export function NexusAuthGate({ children }: { children: ReactNode }) {
         ? await client.auth.signInWithPassword({ email: email.trim(), password })
         : await client.auth.signUp({ email: email.trim(), password });
       if (result.error) throw result.error;
+      setPassword("");
       if (mode === "signup" && !result.data.session) {
         setMessage("Cadastro iniciado. Confira seu e-mail para confirmar a conta e depois entre no NEXUS.");
       } else {
@@ -109,7 +110,7 @@ export function NexusAuthGate({ children }: { children: ReactNode }) {
           <button disabled={busy} className="w-full rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Aguarde..." : mode === "login" ? "Entrar" : "Criar conta"}</button>
         </form>
         {message && <p role="status" className="mt-4 rounded-md border border-border p-3 text-sm">{message}</p>}
-        <button className="mt-4 text-sm text-primary underline" type="button" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); }}>
+        <button className="mt-4 text-sm text-primary underline" type="button" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setPassword(""); setMessage(""); }}>
           {mode === "login" ? "Ainda não tenho conta — criar cadastro" : "Já tenho conta — entrar"}
         </button>
       </section>
