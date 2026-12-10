@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
 import { BookOpen, FileText, LoaderCircle, ShieldCheck, UploadCloud } from "lucide-react";
 import { listKnowledgeDocuments, uploadKnowledgeDocument } from "@/lib/nexus-library";
 
@@ -45,7 +46,7 @@ function KnowledgePage() {
   const formatSize = (bytes: number) => bytes < 1024 * 1024
     ? Math.round(bytes / 1024) + " KB" : (bytes / 1024 / 1024).toFixed(1) + " MB";
 
-  return <main className="min-h-screen bg-background px-5 py-8 text-foreground md:px-10">
+  return <NexusAuthGate><main className="min-h-screen bg-background px-5 py-8 text-foreground md:px-10">
     <div className="mx-auto max-w-5xl space-y-7">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div><div className="mb-2 flex items-center gap-2 text-sm font-medium text-primary"><BookOpen size={16}/> NEXUS KNOWLEDGE</div>
@@ -77,5 +78,5 @@ function KnowledgePage() {
       </section>
       <p className="text-xs text-muted-foreground">Etapa atual: envio privado e cadastro do documento. Extração de texto/OCR, indexação semântica, pesquisa e citações por página dependem do worker de processamento, ainda não conectado.</p>
     </div>
-  </main>;
+  </main></NexusAuthGate>;
 }
