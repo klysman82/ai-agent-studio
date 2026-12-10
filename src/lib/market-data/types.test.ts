@@ -19,7 +19,7 @@ describe("NEXUS normalized market data", () => {
   });
 
   it("rejects duplicate or descending timestamps", () => {
-    const issues = validateCandles([validCandles[1], validCandles[0]]);
+    const issues = validateCandles([validCandles[1]!, validCandles[0]!,]);
     expect(issues.some((issue) => issue.includes("fora de ordem"))).toBe(true);
   });
 
