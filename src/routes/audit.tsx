@@ -43,7 +43,7 @@ function AuditPage() {
         <label className="grid gap-1 text-xs text-muted-foreground">Resultado<select name="outcome" className="rounded-md border border-border bg-background px-2 py-2 text-sm text-foreground"><option value="target_hit">Alvo atingido</option><option value="invalidation_hit">Invalidação atingida</option><option value="neither">Nenhum dos dois</option><option value="ambiguous">Ambíguo</option><option value="unavailable">Dados indisponíveis</option></select></label>
         <button disabled={busy === run.id} className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{busy === run.id ? "Salvando..." : "Registrar revisão"}</button>
       </form>}
-      {reviewed && <p className="text-xs text-muted-foreground">Resultado: {run.nexus_analysis_outcomes[0].outcome} · horizonte {run.nexus_analysis_outcomes[0].review_horizon}</p>}
+      {reviewed && <p className="text-xs text-muted-foreground">Resultado: {run.nexus_analysis_outcomes[0]?.outcome} · horizonte {run.nexus_analysis_outcomes[0]?.review_horizon}</p>}
     </li>; })}</ul>}</section>
   </div></main>;
 }
