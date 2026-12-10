@@ -67,7 +67,7 @@ create table if not exists public.nexus_analysis_outcomes (
   analysis_id uuid not null references public.nexus_analysis_runs(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   reviewed_at timestamptz not null default now(),
-  review_horizon text not null,
+  review_horizon text not null check (review_horizon in ('24h','48h','5d')),
   outcome text not null check (outcome in ('target_hit','invalidation_hit','neither','ambiguous','unavailable')),
   max_favorable_excursion numeric,
   max_adverse_excursion numeric,
@@ -144,7 +144,7 @@ do $$
 declare t text;
 begin
   foreach t in array array[
-    'nexus_knowledge_documents','nexus_knowledge_passages','nexus_analysis_runs',
+    'nexus_analysis_runs',
     'nexus_analysis_outcomes','nexus_pattern_observations',
     'nexus_indicators','nexus_chart_annotations'
   ] loop
@@ -152,7 +152,29 @@ begin
     execute format('create policy %I on public.%I for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id)', t || '_owner_all', t);
   end loop;
 end;
-$$;
+$;
+
+-- Documents can be created by their owner only in the queued state.
+-- Processing metadata and passage content are reserved for a trusted worker.
+drop policy if exists nexus_knowledge_documents_owner_all on public.nexus_knowledge_documents;
+create policy nexus_knowledge_documents_owner_select on public.nexus_knowledge_documents
+  for select to authenticated using (auth.uid() = user_id);
+create policy nexus_knowledge_documents_owner_insert on public.nexus_knowledge_documents
+  for insert to authenticated with check (
+    auth.uid() = user_id
+    and status = 'queued'
+    and (storage.foldername(storage_path))[1] = auth.uid()::text
+  );
+
+drop policy if exists nexus_knowledge_passages_owner_all on public.nexus_knowledge_passages;
+create policy nexus_knowledge_passages_owner_select on public.nexus_knowledge_passages
+  for select to authenticated using (
+    auth.uid() = user_id
+    and exists (
+      select 1 from public.nexus_knowledge_documents d
+      where d.id = document_id and d.user_id = auth.uid()
+    )
+  );
 
 -- Learning proposals are immutable to browser clients. Approval/status transitions
 -- must be performed by a trusted server workflow after explicit owner authorization.
@@ -193,25 +215,6 @@ drop trigger if exists nexus_learning_proposal_validate on public.nexus_learning
 create trigger nexus_learning_proposal_validate
 before insert on public.nexus_learning_proposals
 for each row execute function public.nexus_validate_learning_proposal();
-
--- Passage ownership must also match the parent document; matching user_id alone
--- is insufficient because foreign keys do not enforce parent-row RLS.
-drop policy if exists nexus_knowledge_passages_owner_all on public.nexus_knowledge_passages;
-create policy nexus_knowledge_passages_owner_all on public.nexus_knowledge_passages for all to authenticated
-using (
-  auth.uid() = user_id
-  and exists (
-    select 1 from public.nexus_knowledge_documents d
-    where d.id = document_id and d.user_id = auth.uid()
-  )
-)
-with check (
-  auth.uid() = user_id
-  and exists (
-    select 1 from public.nexus_knowledge_documents d
-    where d.id = document_id and d.user_id = auth.uid()
-  )
-);
 
 -- Analysis snapshots and outcome reviews are append-only for authenticated clients.
 drop policy if exists nexus_analysis_runs_owner_all on public.nexus_analysis_runs;
