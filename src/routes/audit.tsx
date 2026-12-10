@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
 import { ClipboardList, LoaderCircle, RefreshCw, ShieldCheck } from "lucide-react";
 import { getPatternLearningSummary, listAnalysisHistory, recordAnalysisOutcome } from "@/lib/nexus-library";
 
@@ -28,7 +29,7 @@ function AuditPage() {
     } catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao registrar resultado."); }
     finally { setBusy(null); }
   }
-  return <main className="min-h-screen bg-background px-5 py-8 text-foreground md:px-10"><div className="mx-auto max-w-5xl space-y-7">
+  return <NexusAuthGate><main className="min-h-screen bg-background px-5 py-8 text-foreground md:px-10"><div className="mx-auto max-w-5xl space-y-7">
     <header className="flex flex-wrap items-start justify-between gap-4"><div><div className="mb-2 flex items-center gap-2 text-sm font-medium text-primary"><ClipboardList size={16}/> NEXUS AUDIT</div><h1 className="text-3xl font-semibold tracking-tight">Auditoria e aprendizado</h1><p className="mt-2 text-sm text-muted-foreground">Registre revisões manuais sem reescrever as análises originais. Elas não são confirmadas pelo mercado automaticamente.</p></div><button onClick={() => void refresh()} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm"><RefreshCw size={15}/> Atualizar</button></header>
     <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4"><ShieldCheck size={20} className="mt-0.5 text-primary"/><p className="text-sm text-muted-foreground">O histórico é privado por usuário. Relatos manuais ficam identificados como não verificados e nunca alimentam as estatísticas de aprendizagem. Apenas resultados confirmados por um serviço confiável poderão contar.</p></div>
     {notice && <p role="status" className="rounded-lg border border-border p-3 text-sm">{notice}</p>}
@@ -46,5 +47,5 @@ function AuditPage() {
       </form>)}
       {(run.nexus_analysis_outcomes ?? []).map((item) => <p key={item.review_horizon} className="text-xs text-muted-foreground">Relato manual: {item.outcome} · horizonte {item.review_horizon} · não verificado</p>)}
     </li>; })}</ul>}</section>
-  </div></main>;
+  </div></main></NexusAuthGate>;
 }
