@@ -12,36 +12,36 @@ select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111
 
 do $$
 declare
-  analysis_id uuid;
-  document_id uuid;
+  v_analysis_id uuid;
+  v_document_id uuid;
 begin
   insert into public.nexus_knowledge_documents (
     user_id, title, original_name, storage_path, mime_type, byte_size, status
   ) values (
     auth.uid(), 'Manual test', 'manual.pdf',
     auth.uid()::text || '/manual.pdf', 'application/pdf', 100, 'queued'
-  ) returning id into document_id;
+  ) returning id into v_document_id;
 
   insert into public.nexus_analysis_runs (
     user_id, symbol, decision, decision_rationale, engine_version, ruleset_version
   ) values (
     auth.uid(), 'EURUSD', 'AGUARDAR', 'Smoke test', 'test', 'test'
-  ) returning id into analysis_id;
+  ) returning id into v_analysis_id;
 
   insert into public.nexus_pattern_observations (
     analysis_id, user_id, pattern_key, features, state
   ) values (
-    analysis_id, auth.uid(), 'EURUSD:H4:MANUAL', '{"source":"smoke_test"}', 'observed'
+    v_analysis_id, auth.uid(), 'EURUSD:H4:MANUAL', '{"source":"smoke_test"}', 'observed'
   );
 
   -- A manual report must never be copied into the trusted learning outcome.
   insert into public.nexus_analysis_outcomes (
     analysis_id, user_id, review_horizon, outcome
-  ) values (analysis_id, auth.uid(), '24h', 'target_hit');
+  ) values (v_analysis_id, auth.uid(), '24h', 'target_hit');
 
   if exists (
     select 1 from public.nexus_pattern_observations
-    where analysis_id = analysis_id and outcome is not null
+    where nexus_pattern_observations.analysis_id = v_analysis_id and outcome is not null
   ) then
     raise exception 'Manual report incorrectly entered trusted pattern learning';
   end if;
@@ -50,7 +50,7 @@ begin
   begin
     insert into public.nexus_analysis_outcomes (
       analysis_id, user_id, review_horizon, outcome, outcome_source, is_verified
-    ) values (analysis_id, auth.uid(), '48h', 'target_hit', 'trusted_feed', true);
+    ) values (v_analysis_id, auth.uid(), '48h', 'target_hit', 'trusted_feed', true);
     raise exception 'Authenticated client unexpectedly inserted a trusted outcome';
   exception
     when insufficient_privilege then null;
@@ -60,7 +60,7 @@ begin
   begin
     update public.nexus_knowledge_documents
     set status = 'ready'
-    where id = document_id;
+    where id = v_document_id;
     raise exception 'Authenticated client unexpectedly changed processing state';
   exception
     when insufficient_privilege then null;
@@ -69,7 +69,7 @@ begin
   begin
     insert into public.nexus_knowledge_passages (
       document_id, user_id, passage_text
-    ) values (document_id, auth.uid(), 'Forged passage');
+    ) values (v_document_id, auth.uid(), 'Forged passage');
     raise exception 'Authenticated client unexpectedly inserted a knowledge passage';
   exception
     when insufficient_privilege then null;
