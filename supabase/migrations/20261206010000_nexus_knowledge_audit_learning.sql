@@ -141,7 +141,7 @@ declare t text;
 begin
   foreach t in array array[
     'nexus_knowledge_documents','nexus_knowledge_passages','nexus_analysis_runs',
-    'nexus_analysis_outcomes','nexus_pattern_observations','nexus_learning_proposals',
+    'nexus_analysis_outcomes','nexus_pattern_observations',
     'nexus_indicators','nexus_chart_annotations'
   ] loop
     execute format('drop policy if exists %I on public.%I', t || '_owner_all', t);
@@ -149,6 +149,42 @@ begin
   end loop;
 end;
 $;
+
+-- Learning proposals are immutable to browser clients. Approval/status transitions
+-- must be performed by a trusted server workflow after explicit owner authorization.
+drop policy if exists nexus_learning_proposals_owner_all on public.nexus_learning_proposals;
+create policy nexus_learning_proposals_owner_select on public.nexus_learning_proposals
+  for select to authenticated using (auth.uid() = user_id);
+create policy nexus_learning_proposals_owner_insert on public.nexus_learning_proposals
+  for insert to authenticated with check (auth.uid() = user_id);
+
+-- Never trust a sample count supplied by the browser. Compare it with resolved,
+-- persisted outcomes visible to this user before accepting a proposal.
+create or replace function public.nexus_validate_learning_proposal()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+declare actual_sample_size integer;
+begin
+  select count(*)::integer into actual_sample_size
+  from public.nexus_pattern_observations
+  where user_id = new.user_id
+    and pattern_key = new.pattern_key
+    and outcome in ('target_hit', 'invalidation_hit', 'neither');
+
+  if actual_sample_size < 30 or new.sample_size <> actual_sample_size then
+    raise exception 'A proposta exige ao menos 30 resultados resolvidos persistidos; contagem informada: %, contagem real: %',
+      new.sample_size, actual_sample_size;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists nexus_learning_proposal_validate on public.nexus_learning_proposals;
+create trigger nexus_learning_proposal_validate
+before insert on public.nexus_learning_proposals
+for each row execute function public.nexus_validate_learning_proposal();
 
 -- Passage ownership must also match the parent document; matching user_id alone
 -- is insufficient because foreign keys do not enforce parent-row RLS.
@@ -190,8 +226,8 @@ create or replace function public.nexus_sync_pattern_outcome()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = pg_catalog, public
+as $
 begin
   update public.nexus_pattern_observations
   set outcome = new.outcome
@@ -204,6 +240,10 @@ drop trigger if exists nexus_outcome_sync_patterns on public.nexus_analysis_outc
 create trigger nexus_outcome_sync_patterns
 after insert on public.nexus_analysis_outcomes
 for each row execute function public.nexus_sync_pattern_outcome();
+
+-- Trigger-only function: prevent direct invocation by API roles.
+revoke all on function public.nexus_sync_pattern_outcome() from public, anon, authenticated;
+revoke all on function public.nexus_validate_learning_proposal() from public, anon, authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('nexus-private-library','nexus-private-library',false,52428800,
