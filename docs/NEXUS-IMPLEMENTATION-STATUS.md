@@ -17,7 +17,7 @@
 This is a working foundation, not the finished AI analyst:
 - The SQL migration must be applied only to the external NEXUS project (`dmgeckkhmrmcnuuovunv`) after validating the migration in a safe environment. It has not been applied; the repository's `supabase/config.toml` still identifies the separate Lovable Cloud project.
 - The new NEXUS modules use a dedicated client and independent email/password authentication against the external Supabase project. This intentionally does not reuse Lovable Cloud sessions.
-- Runtime configuration requires `VITE_NEXUS_SUPABASE_URL` and `VITE_NEXUS_SUPABASE_PUBLISHABLE_KEY` (see `.env.nexus.example`). The public publishable key is safe for the browser only when RLS is correctly enforced; never use a secret/service-role key in a VITE_ variable.
+- The dedicated client defaults to the external NEXUS project and accepts `VITE_NEXUS_SUPABASE_URL` / `VITE_NEXUS_SUPABASE_PUBLISHABLE_KEY` overrides (see `.env.nexus.example`). The embedded key is a public publishable key; never replace it with a secret/service-role key.
 - Uploads are private and metadata is stored, but PDF/DOCX/XLSX extraction, OCR, chunking, embeddings and semantic retrieval still require a secured server-side processing worker.
 - The knowledge upload UI therefore marks documents as queued; it does not pretend that their contents are already searchable.
 - The manual checklist now saves an immutable audit snapshot marked AGUARDAR and records the criteria as user-provided evidence; it does not claim market confirmation.
