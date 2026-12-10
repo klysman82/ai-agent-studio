@@ -148,7 +148,7 @@ begin
     execute format('create policy %I on public.%I for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id)', t || '_owner_all', t);
   end loop;
 end;
-$;
+$$;
 
 -- Learning proposals are immutable to browser clients. Approval/status transitions
 -- must be performed by a trusted server workflow after explicit owner authorization.
@@ -164,7 +164,7 @@ create or replace function public.nexus_validate_learning_proposal()
 returns trigger
 language plpgsql
 set search_path = pg_catalog, public
-as $
+as $$
 declare actual_sample_size integer;
 begin
   select count(*)::integer into actual_sample_size
@@ -179,7 +179,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists nexus_learning_proposal_validate on public.nexus_learning_proposals;
 create trigger nexus_learning_proposal_validate
@@ -227,7 +227,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   update public.nexus_pattern_observations
   set outcome = new.outcome
