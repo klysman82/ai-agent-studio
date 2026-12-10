@@ -5,16 +5,13 @@ let client: NexusClient | undefined;
 
 function createNexusClient(): NexusClient {
   const url = import.meta.env["VITE_NEXUS_SUPABASE_URL"] ||
-    (typeof process !== "undefined" ? process.env["NEXUS_SUPABASE_URL"] : undefined);
+    (typeof process !== "undefined" ? process.env["NEXUS_SUPABASE_URL"] : undefined) ||
+    "https://dmgeckkhmrmcnuuovunv.supabase.co";
   const publishableKey = import.meta.env["VITE_NEXUS_SUPABASE_PUBLISHABLE_KEY"] ||
-    (typeof process !== "undefined" ? process.env["NEXUS_SUPABASE_PUBLISHABLE_KEY"] : undefined);
+    (typeof process !== "undefined" ? process.env["NEXUS_SUPABASE_PUBLISHABLE_KEY"] : undefined) ||
+    "sb_publishable_pBKKygcCgs773wkWBpD_tw_oBAY1FlB";
 
-  if (!url || !publishableKey) {
-    throw new Error(
-      "O Supabase externo do NEXUS não está configurado. Defina VITE_NEXUS_SUPABASE_URL e VITE_NEXUS_SUPABASE_PUBLISHABLE_KEY. Não use a chave secreta/service_role no navegador.",
-    );
-  }
-
+  // The fallback key is a public publishable key, never a secret/service-role key.
   return createClient(url, publishableKey, {
     auth: {
       persistSession: true,
