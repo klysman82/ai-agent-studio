@@ -87,9 +87,9 @@ export function NexusAuthGate({ children }: { children: ReactNode }) {
 
   if (configurationError) {
     return <section className="mx-auto my-8 max-w-xl rounded-xl border border-border bg-card p-6 text-foreground">
-      <h2 className="text-lg font-semibold">Conexão externa não configurada</h2>
+      <h2 className="text-lg font-semibold">Não foi possível conectar ao Supabase externo</h2>
       <p className="mt-2 text-sm text-muted-foreground">{configurationError}</p>
-      <p className="mt-3 text-sm text-muted-foreground">Configure VITE_NEXUS_SUPABASE_URL e VITE_NEXUS_SUPABASE_PUBLISHABLE_KEY no ambiente de execução. Não use a chave secreta/service_role no navegador.</p>
+      <p className="mt-3 text-sm text-muted-foreground">O cliente usa o projeto externo NEXUS por padrão. Se você definiu VITE_NEXUS_SUPABASE_URL ou VITE_NEXUS_SUPABASE_PUBLISHABLE_KEY, confira se os valores estão corretos. Nunca use a chave secreta/service_role no navegador.</p>
     </section>;
   }
 
