@@ -167,6 +167,10 @@ set search_path = pg_catalog, public
 as $$
 declare actual_sample_size integer;
 begin
+  if new.validation_status <> 'proposed' or new.approved_at is not null or new.approved_by is not null then
+    raise exception 'Novas propostas devem iniciar como proposed e sem aprovação; a aprovação exige fluxo confiável separado.';
+  end if;
+
   select count(*)::integer into actual_sample_size
   from public.nexus_pattern_observations
   where user_id = new.user_id
@@ -220,7 +224,7 @@ drop policy if exists nexus_pattern_observations_owner_all on public.nexus_patte
 create policy nexus_pattern_observations_owner_select on public.nexus_pattern_observations for select to authenticated
 using (auth.uid() = user_id and exists (select 1 from public.nexus_analysis_runs a where a.id = analysis_id and a.user_id = auth.uid()));
 create policy nexus_pattern_observations_owner_insert on public.nexus_pattern_observations for insert to authenticated
-with check (auth.uid() = user_id and exists (select 1 from public.nexus_analysis_runs a where a.id = analysis_id and a.user_id = auth.uid()));
+with check (auth.uid() = user_id and outcome is null and state = 'observed' and exists (select 1 from public.nexus_analysis_runs a where a.id = analysis_id and a.user_id = auth.uid()));
 
 create or replace function public.nexus_sync_pattern_outcome()
 returns trigger
