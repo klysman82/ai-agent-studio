@@ -57,6 +57,9 @@ jobs:
           src/routes/audit.tsx
           src/routes/knowledge.tsx
 
+      - name: TypeScript type check
+        run: bunx tsc --noEmit
+
       - name: Run automated tests
         run: bun run test
 
