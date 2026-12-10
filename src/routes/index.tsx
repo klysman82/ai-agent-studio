@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { evaluateConfluences } from "@/lib/nexus-analysis";
-import { createAnalysisSnapshot } from "@/lib/nexus-library";
+import { createAnalysisSnapshot, recordPatternObservation } from "@/lib/nexus-library";
 import { calculatePositionSize } from "@/lib/nexus-risk";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -91,7 +91,7 @@ function Index() {
         timeframe,
       }));
     try {
-      await createAnalysisSnapshot({
+      const savedAnalysis = await createAnalysisSnapshot({
         symbol,
         decision: "AGUARDAR",
         rationale: evaluation.summary + " A decisão permanece AGUARDAR porque esta versão utiliza checklist manual e não possui feed de candles nem validação independente.",
@@ -107,7 +107,15 @@ function Index() {
         engineVersion: "nexus-checklist-1.0.0",
         rulesetVersion: "confluence-1.0.0",
       });
-      setAuditMessage("Análise registrada no histórico privado como AGUARDAR.");
+      const selectedCriteria = (Object.keys(criteriaLabels) as Criteria[]).filter((key) => checked[key]);
+      if (selectedCriteria.length > 0) {
+        await recordPatternObservation({
+          analysisId: savedAnalysis.id,
+          patternKey: `${symbol.trim().toUpperCase()}:${timeframe}:${selectedCriteria.join("+")}`,
+          features: { criteria: selectedCriteria, directionInEvaluation: side, source: "manual_checklist" },
+        });
+      }
+      setAuditMessage("Análise e padrão manual registrados no histórico privado como AGUARDAR.");
     } catch (error) {
       setAuditMessage(error instanceof Error ? error.message : "Não foi possível salvar no histórico. A avaliação local continua disponível.");
     }
