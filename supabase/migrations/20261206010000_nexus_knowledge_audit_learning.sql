@@ -239,7 +239,7 @@ as $$
 begin
   update public.nexus_pattern_observations
   set outcome = case
-    when new.is_verified and new.outcome_source = 'trusted_feed' then new.outcome
+    when new.is_verified and new.outcome_source = 'trusted_feed' and new.review_horizon = '24h' then new.outcome
     else null
   end
   where analysis_id = new.analysis_id and user_id = new.user_id;
