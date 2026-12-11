@@ -3,5 +3,6 @@
     "@supabase/server": "npm:@supabase/server@1.10.0",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.120.0",
     "pdfjs-dist": "npm:pdfjs-dist@4.10.38/legacy/build/pdf.mjs"
-  }
+  },
+  "nodeModulesDir": "auto"
 }
