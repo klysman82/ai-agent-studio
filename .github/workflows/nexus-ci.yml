@@ -12,6 +12,7 @@ on:
       - feature/nexus-knowledge-indicators-chart
       - architecture/nexus-module-integration-standard
       - feature/nexus-audit-learning-library-rebased
+      - fix/nexus-migration-history-alignment
 
 permissions:
   contents: read
