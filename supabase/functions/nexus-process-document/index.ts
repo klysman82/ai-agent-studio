@@ -37,22 +37,17 @@ Deno.serve(async (request: Request) => {
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !anonKey || !serviceKey) {
+  if (!supabaseUrl || !serviceKey) {
     console.error("Configuração obrigatória do Supabase ausente.");
     return response(500, { error: "Serviço de processamento não configurado." });
   }
 
-  const userClient = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data: authData, error: authError } = await userClient.auth.getUser(token);
+  const { data: authData, error: authError } = await admin.auth.getUser(token);
   if (authError || !authData.user) return response(401, { error: "Sessão inválida ou expirada." });
 
   const { data: claimed, error: claimError } = await admin
@@ -105,14 +100,14 @@ Deno.serve(async (request: Request) => {
       if (error) throw new Error("Falha ao salvar os trechos extraídos.");
     }
 
-    const { error: finishError } = await admin.from("nexus_knowledge_documents").update({
+    const { data: finished, error: finishError } = await admin.from("nexus_knowledge_documents").update({
       status: "ready",
       content_hash: contentHash,
       page_count: extracted.pageCount,
       extraction_error: null,
       updated_at: new Date().toISOString(),
-    }).eq("id", claimed.id).eq("user_id", claimed.user_id).eq("status", "processing");
-    if (finishError) throw new Error("Os trechos foram salvos, mas não foi possível concluir o documento.");
+    }).eq("id", claimed.id).eq("user_id", claimed.user_id).eq("status", "processing").select("id").maybeSingle();
+    if (finishError || !finished) throw new Error("Os trechos foram salvos, mas não foi possível concluir o documento.");
 
     return response(200, { documentId: claimed.id, status: "ready", passages: passages.length, pageCount: extracted.pageCount });
   } catch (error) {
