@@ -3,9 +3,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
 import { ClipboardList, LoaderCircle, RefreshCw, ShieldCheck } from "lucide-react";
 import { getPatternLearningSummary, listAnalysisHistory, recordAnalysisOutcome } from "@/lib/nexus-library";
+import type { MarketDataSnapshot } from "@/lib/nexus-learning";
 
 export const Route = createFileRoute("/audit")({ component: AuditPage });
-type Run = { id: string; symbol: string; decision: "BUY" | "SELL" | "AGUARDAR"; decision_rationale: string; created_at: string; nexus_analysis_outcomes: { outcome: string; outcome_source: string; is_verified: boolean; review_horizon: string; reviewed_at: string }[] };
+type Run = { id: string; symbol: string; decision: "BUY" | "SELL" | "AGUARDAR"; decision_rationale: string; created_at: string; market_evidence?: { marketDataSnapshot?: MarketDataSnapshot | null } | null; nexus_analysis_outcomes: { outcome: string; outcome_source: string; is_verified: boolean; review_horizon: string; reviewed_at: string }[] };
 
 function AuditPage() {
   const [runs, setRuns] = useState<Run[]>([]);
@@ -39,6 +40,19 @@ function AuditPage() {
     <ul className="divide-y divide-border">{runs.map((run) => { const reviewedHorizons = new Set((run.nexus_analysis_outcomes ?? []).map((item) => item.review_horizon)); return <li key={run.id} className="space-y-3 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2"><div><b>{run.symbol}</b><span className="ml-2 rounded-full border border-border px-2 py-1 text-xs">{run.decision}</span><p className="mt-1 text-xs text-muted-foreground">{new Date(run.created_at).toLocaleString("pt-BR")}</p></div><span className="text-xs text-muted-foreground">{reviewedHorizons.size > 0 ? "Revisões registradas" : "Aguardando revisão"}</span></div>
       <p className="text-sm text-muted-foreground">{run.decision_rationale}</p>
+      {run.market_evidence?.marketDataSnapshot && (() => {
+        const snapshot = run.market_evidence.marketDataSnapshot;
+        return <details className="rounded-lg border border-border bg-background/50 p-3">
+          <summary className="cursor-pointer text-sm font-medium">Dados de mercado arquivados · {snapshot.candles.length} candles</summary>
+          <div className="mt-3 space-y-2 text-xs text-muted-foreground">
+            <p>Fonte: {snapshot.providerName} · qualidade: {snapshot.quality} · ativo: {snapshot.symbol} · período: {snapshot.timeframe}</p>
+            <p>Coletado: {new Date(snapshot.fetchedAt).toLocaleString("pt-BR")} · último candle: {new Date(snapshot.dataTimestamp).toLocaleString("pt-BR")}</p>
+            <p>Snapshot íntegro arquivado para reprodução da análise. Amostra dos cinco candles mais recentes:</p>
+            <div className="overflow-x-auto"><table className="w-full text-left"><thead><tr><th className="pr-3">Horário</th><th className="pr-3">Abertura</th><th className="pr-3">Máxima</th><th className="pr-3">Mínima</th><th className="pr-3">Fechamento</th><th>Volume</th></tr></thead><tbody>{snapshot.candles.slice(-5).map((candle) => <tr key={candle.time}><td className="pr-3">{new Date(candle.time).toLocaleString("pt-BR")}</td><td className="pr-3">{candle.open}</td><td className="pr-3">{candle.high}</td><td className="pr-3">{candle.low}</td><td className="pr-3">{candle.close}</td><td>{candle.volume ?? "—"}</td></tr>)}</tbody></table></div>
+            {snapshot.warnings.map((warning) => <p key={warning}>Aviso: {warning}</p>)}
+          </div>
+        </details>;
+      })()}
       {(["24h", "48h", "5d"] as const).filter((horizon) => !reviewedHorizons.has(horizon)).map((horizon) => <form key={horizon} className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void review(run.id, event.currentTarget); }}>
         <input type="hidden" name="horizon" value={horizon}/>
         <span className="text-xs text-muted-foreground">{horizon === "24h" ? "24 horas" : horizon === "48h" ? "48 horas" : "5 dias"}</span>
