@@ -357,6 +357,7 @@ function Index() {
           <button className={tab === "risk" ? "active" : ""} onClick={() => openTab("risk")}><Wallet size={18} /> Gestão de risco</button>
           <a href="/knowledge" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"><BookOpen size={18} /> Biblioteca de conhecimento</a>
           <a href="/audit" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"><ClipboardList size={18} /> Auditoria e aprendizado</a>
+          <a href="/indicators" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"><SlidersHorizontal size={18} /> Indicadores personalizados</a>
         </nav>
         <div className="nexus-sidebar-divider" />
         <div className="nexus-workspace-label">METODOLOGIA</div>
@@ -479,6 +480,13 @@ function Index() {
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">Order Blocks</span><b className="mt-1 block">{smcResult.orderBlocks.length}</b></div>
                   </div>}
                   {smcResult && <div className="space-y-1 text-[11px] text-muted-foreground">{smcResult.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div>}
+                  {customIndicatorResults.length > 0 && <section className="rounded-lg border border-border p-3">
+                    <h3 className="text-sm font-semibold">Indicadores personalizados · {marketCandlesTimeframe}</h3>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">{customIndicatorResults.map((indicator) => <div key={indicator.name} className="flex items-center justify-between rounded-md bg-background p-2 text-xs">
+                      <span><b>{indicator.name}</b><span className="ml-2 text-muted-foreground">{indicator.kind} · período {indicator.period}</span></span>
+                      <b className="tabular-nums">{indicator.latestValue === null ? "—" : indicator.latestValue.toFixed(5)}</b>
+                    </div>)}</div>
+                  </section>}
                   {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} smc={smcResult} />}
                   <p className="text-[11px] text-muted-foreground">Market data by <a href="https://biquote.io" target="_blank" rel="noreferrer" className="underline">biquote</a> · volume não disponível pode aparecer como ausente.</p>
                 </section>
