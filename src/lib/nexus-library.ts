@@ -5,7 +5,7 @@ import { summarizePattern, type PatternSample } from "@/lib/nexus-learning";
 
 const db = nexusSupabase as unknown as SupabaseClient;
 const BUCKET = "nexus-private-library";
-const MAX_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(["pdf", "txt", "md", "csv", "docx", "xlsx", "png", "jpg", "jpeg", "webp"]);
 const MIME_TYPES: Record<string, string> = {
   pdf: "application/pdf",
@@ -35,7 +35,7 @@ export async function listKnowledgeDocuments() {
   await requireUser();
   const { data, error } = await db
     .from("nexus_knowledge_documents")
-    .select("id,title,original_name,mime_type,byte_size,status,page_count,version,created_at")
+    .select("id,title,original_name,mime_type,byte_size,status,page_count,version,extraction_error,created_at")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data;
@@ -46,7 +46,7 @@ export async function uploadKnowledgeDocument(file: File) {
   const user = await requireUser();
   const extension = extensionOf(file.name);
   if (!ALLOWED_EXTENSIONS.has(extension)) throw new Error("Formato não permitido.");
-  if (!file.size || file.size > MAX_FILE_BYTES) throw new Error("O arquivo deve ter até 50 MB.");
+  if (!file.size || file.size > MAX_FILE_BYTES) throw new Error("O arquivo deve ter até 20 MB para processamento.");
   const mimeType = MIME_TYPES[extension]!;
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const storagePath = user.id + "/" + crypto.randomUUID() + "-" + safeName;
@@ -70,7 +70,19 @@ export async function uploadKnowledgeDocument(file: File) {
     await db.storage.from(BUCKET).remove([storagePath]);
     throw error;
   }
-  return data;
+  const { data: processed, error: processingError } = await db.functions.invoke("nexus-process-document", {
+    body: { documentId: data.id },
+  });
+  if (processingError) {
+    const { data: latest } = await db.from("nexus_knowledge_documents")
+      .select("status,extraction_error").eq("id", data.id).maybeSingle();
+    return {
+      ...data,
+      status: latest?.status ?? data.status,
+      processingError: latest?.extraction_error ?? processingError.message,
+    };
+  }
+  return { ...data, status: processed?.status ?? data.status, processingError: null };
 }
 
 export async function createAnalysisSnapshot(input: AuditableAnalysis) {
