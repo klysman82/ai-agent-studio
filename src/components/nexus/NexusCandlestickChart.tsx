@@ -55,7 +55,20 @@ export function NexusCandlestickChart({ candles, analysis, symbol, timeframe, sm
   const ticks = Array.from({ length: 5 }, (_, index) => minPrice + (range * index) / 4);
   const last = candles[candles.length - 1]!;
   const first = candles[0]!;
-  const indexAtTime = (time: number) => candles.findIndex((candle) => candle.time === time);
+  const indexAtTime = (time: number) => {
+    const exact = candles.findIndex((candle) => candle.time === time);
+    if (exact >= 0) return exact;
+    let nearestIndex = 0;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    candles.forEach((candle, index) => {
+      const distance = Math.abs(candle.time - time);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestIndex = index;
+      }
+    });
+    return nearestIndex;
+  };
 
   return (
     <section className="mt-4 rounded-xl border border-border bg-card p-4">
@@ -94,9 +107,9 @@ export function NexusCandlestickChart({ candles, analysis, symbol, timeframe, sm
                 <text x={LEFT + 6} y={yAt(annotation.high) - 6} className="fill-amber-300 text-[11px]">{annotation.label || "Zona manual"}</text>
               </g>;
             }
+            if (annotation.end.time < first.time || annotation.start.time > last.time) return null;
             const startIndex = indexAtTime(annotation.start.time);
             const endIndex = indexAtTime(annotation.end.time);
-            if (startIndex < 0 || endIndex < 0) return null;
             return <g key={item.id}>
               <line x1={xAt(startIndex)} y1={yAt(annotation.start.price)} x2={xAt(endIndex)} y2={yAt(annotation.end.price)} className="stroke-amber-300" strokeWidth="2.2" />
               <text x={xAt(endIndex)} y={yAt(annotation.end.price) - 7} className="fill-amber-300 text-[11px]">{annotation.label || "Tendência manual"}</text>
