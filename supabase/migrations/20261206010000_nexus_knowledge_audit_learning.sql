@@ -273,13 +273,13 @@ revoke all on function public.nexus_validate_learning_proposal() from public, an
 
 -- The existing project-level DDL event trigger must remain callable by PostgreSQL,
 -- but must not be exposed as an RPC to anonymous or signed-in API clients.
-do $
+do $function$
 begin
   if to_regprocedure('public.rls_auto_enable()') is not null then
     execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
   end if;
 end;
-$;
+$function$;
 
 -- Explicit Data API grants are required for tables created after Supabase's
 -- 2026-10-30 exposure change. No anonymous access is granted.
