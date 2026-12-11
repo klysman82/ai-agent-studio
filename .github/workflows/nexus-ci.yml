@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/nexus-audit-learning-library-rebased
   push:
     branches:
       - main
