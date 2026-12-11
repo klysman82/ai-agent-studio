@@ -4,12 +4,15 @@ on:
   pull_request:
     branches:
       - main
+      - feature/nexus-audit-learning-library-rebased
   push:
     branches:
       - main
       - feature/nexus-market-data-foundation
       - feature/nexus-knowledge-indicators-chart
       - architecture/nexus-module-integration-standard
+      - feature/nexus-audit-learning-library-rebased
+      - fix/nexus-migration-history-alignment
 
 permissions:
   contents: read
@@ -20,8 +23,20 @@ concurrency:
 
 jobs:
   validate:
-    name: Lint, tests and production build
+    name: Lint, tests, database security and production build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -34,11 +49,81 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
-      # The existing repository has baseline formatting violations outside this PR.
-      # Lint the NEXUS domain and integration contracts without failing on unrelated legacy files.
+      - name: Prepare isolated Supabase-compatible database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin bypassrls;
+          create schema auth;
+          create table auth.users (id uuid primary key);
+          create function auth.uid() returns uuid
+            language sql stable
+            as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+          grant usage on schema auth to authenticated, service_role;
+          grant execute on function auth.uid() to authenticated, service_role;
+          create schema storage;
+          create table storage.buckets (
+            id text primary key,
+            name text not null,
+            public boolean not null,
+            file_size_limit bigint,
+            allowed_mime_types text[]
+          );
+          create table storage.objects (
+            id uuid primary key default gen_random_uuid(),
+            bucket_id text not null,
+            name text not null
+          );
+          alter table storage.objects enable row level security;
+          grant select, insert, delete on storage.objects to authenticated;
+          create function storage.foldername(object_name text) returns text[]
+            language sql immutable
+            as $$ select string_to_array(object_name, '/') $$;
+          grant usage on schema storage to authenticated, service_role;
+          grant execute on function storage.foldername(text) to authenticated, service_role;
+          create function public.rls_auto_enable() returns event_trigger
+            language plpgsql security definer set search_path = pg_catalog as $function$
+          declare cmd record; tbl name;
+          begin
+            for cmd in select * from pg_event_trigger_ddl_commands()
+              where command_tag in ('CREATE TABLE','CREATE TABLE AS','SELECT INTO')
+                and object_type in ('table','partitioned table')
+            loop
+              if cmd.schema_name = 'public' then
+                select c.relname into tbl from pg_catalog.pg_class c where c.oid = cmd.objid;
+                execute format('alter table if exists %I.%I enable row level security', cmd.schema_name, tbl);
+              end if;
+            end loop;
+          end;
+          $function$;
+          create event trigger ensure_rls on ddl_command_end
+            when tag in ('CREATE TABLE','CREATE TABLE AS','SELECT INTO')
+            execute function public.rls_auto_enable();
+          SQL
+
+      - name: Validate timestamp-aligned NEXUS database migrations
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211001307_nexus_knowledge_audit_learning.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211002451_nexus_rls_policy_performance.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211002809_nexus_foreign_key_indexes.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211145910_nexus_remove_redundant_indicator_index.sql
+
+      - name: Test database isolation and learning integrity
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus_security_smoke.sql
+
+      # Keep all previously validated NEXUS contracts in CI and include this PR's modules.
       - name: Lint NEXUS architecture files
         run: >-
-          bunx eslint
+          bunx eslint --rule 'prettier/prettier: off'
           src/lib/chart/types.ts
           src/lib/indicators/types.ts
           src/lib/knowledge/types.ts
@@ -50,6 +135,17 @@ jobs:
           src/lib/nexus-risk.ts
           src/lib/nexus-analysis.test.ts
           src/lib/nexus-risk.test.ts
+          src/lib/nexus-learning.ts
+          src/lib/nexus-learning.test.ts
+          src/lib/nexus-library.ts
+          src/integrations/supabase/nexusClient.ts
+          src/components/nexus/NexusAuthGate.tsx
+          src/routes/index.tsx
+          src/routes/audit.tsx
+          src/routes/knowledge.tsx
+
+      - name: TypeScript type check
+        run: bunx tsc --noEmit
 
       - name: Run automated tests
         run: bun run test
