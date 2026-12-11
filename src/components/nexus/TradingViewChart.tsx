@@ -51,7 +51,7 @@ export function TradingViewChart({ symbol, interval }: TradingViewChartProps) {
       </div>
       <div ref={containerRef} className="w-full overflow-hidden rounded-lg" style={{ height: "min(68vh, 620px)", minHeight: "420px" }} />
       <p className="mt-3 text-xs text-muted-foreground">
-        Este gráfico não transmite candles ao motor analítico do NEXUS nem sincroniza desenhos/conta da corretora. A análise automática continuará desativada até existir um feed de dados independente e validado.
+        Este widget não transmite seus próprios candles ao motor do NEXUS nem sincroniza desenhos ou conta da corretora. Para cálculos técnicos, use o feed indicativo independente no Analisador técnico; ele exibe um gráfico separado com candles, suportes, resistências e linhas de tendência. Confirme os preços na sua corretora.
       </p>
     </section>
   );
