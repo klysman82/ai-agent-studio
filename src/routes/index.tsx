@@ -564,7 +564,39 @@ function Index() {
                       <b className="tabular-nums">{indicator.latestValue === null ? "—" : indicator.latestValue.toFixed(5)}</b>
                     </div>)}</div>
                   </section>}
-                  {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} smc={smcResult} />}
+                  {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} smc={smcResult} annotations={chartAnnotations} />}
+                  {marketCandles.length > 0 && <section className="space-y-3 rounded-lg border border-border p-3">
+                    <div><h3 className="text-sm font-semibold">Anotações manuais do gráfico</h3><p className="text-xs text-muted-foreground">Salve linhas horizontais, zonas de preço ou uma linha de tendência entre o primeiro e o último candle carregado. As anotações ficam privadas na sua conta.</p></div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="grid gap-1 text-xs">Tipo de anotação
+                        <select value={annotationType} onChange={(event) => setAnnotationType(event.target.value as "horizontal_line" | "price_zone" | "trendline")} className="rounded-md border border-border bg-background px-3 py-2 text-sm">
+                          <option value="horizontal_line">Linha horizontal</option>
+                          <option value="price_zone">Zona de preço</option>
+                          <option value="trendline">Linha de tendência</option>
+                        </select>
+                      </label>
+                      <label className="grid gap-1 text-xs">Rótulo
+                        <input value={annotationLabel} onChange={(event) => setAnnotationLabel(event.target.value)} maxLength={60} placeholder="Ex.: suporte principal" className="rounded-md border border-border bg-background px-3 py-2 text-sm"/>
+                      </label>
+                      {annotationType === "horizontal_line" && <label className="grid gap-1 text-xs">Preço
+                        <input type="number" step="any" value={annotationPrice} onChange={(event) => setAnnotationPrice(event.target.value)} placeholder="Ex.: 1.08500" className="rounded-md border border-border bg-background px-3 py-2 text-sm"/>
+                      </label>}
+                      {annotationType === "price_zone" && <div className="grid grid-cols-2 gap-2">
+                        <label className="grid gap-1 text-xs">Limite inferior<input type="number" step="any" value={annotationLow} onChange={(event) => setAnnotationLow(event.target.value)} className="rounded-md border border-border bg-background px-3 py-2 text-sm"/></label>
+                        <label className="grid gap-1 text-xs">Limite superior<input type="number" step="any" value={annotationHigh} onChange={(event) => setAnnotationHigh(event.target.value)} className="rounded-md border border-border bg-background px-3 py-2 text-sm"/></label>
+                      </div>}
+                      {annotationType === "trendline" && <div className="grid grid-cols-2 gap-2">
+                        <label className="grid gap-1 text-xs">Preço inicial<input type="number" step="any" value={annotationStartPrice} onChange={(event) => setAnnotationStartPrice(event.target.value)} className="rounded-md border border-border bg-background px-3 py-2 text-sm"/></label>
+                        <label className="grid gap-1 text-xs">Preço final<input type="number" step="any" value={annotationEndPrice} onChange={(event) => setAnnotationEndPrice(event.target.value)} className="rounded-md border border-border bg-background px-3 py-2 text-sm"/></label>
+                      </div>}
+                    </div>
+                    <button type="button" disabled={annotationBusy} onClick={() => void handleSaveAnnotation()} className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{annotationBusy ? "Salvando..." : "Salvar anotação no gráfico"}</button>
+                    {annotationMessage && <p role="status" className="text-xs text-muted-foreground">{annotationMessage}</p>}
+                    <ul className="divide-y divide-border">{chartAnnotations.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
+                      <span>{item.annotation.label || "Anotação"} · {item.annotation.type === "horizontal_line" ? "linha em " + item.annotation.price : item.annotation.type === "price_zone" ? "zona " + item.annotation.low + "–" + item.annotation.high : "tendência " + item.annotation.start.price + " → " + item.annotation.end.price}</span>
+                      <button type="button" disabled={annotationBusy} onClick={() => void handleDeleteAnnotation(item.id)} className="rounded-md border border-border px-2 py-1 disabled:opacity-50">Remover</button>
+                    </li>)}</ul>
+                  </section>}
                   <p className="text-[11px] text-muted-foreground">Market data by <a href="https://biquote.io" target="_blank" rel="noreferrer" className="underline">biquote</a> · volume não disponível pode aparecer como ausente.</p>
                 </section>
                 <div className="nexus-subheading"><span>Direção em avaliação</span><small>Não representa recomendação</small></div>
