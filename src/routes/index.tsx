@@ -247,7 +247,7 @@ function Index() {
         id: "market-smc-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
         kind: "calculation" as const,
         label: "Eventos SMC heurísticos",
-        detail: "BOS/CHOCH: " + smcResult.structureBreaks.length + "; varreduras de liquidez: " + smcResult.liquiditySweeps.length + "; FVG: " + smcResult.fairValueGaps.length + "; Order Blocks: " + smcResult.orderBlocks.length + ".",
+        detail: "BOS/CHOCH: " + smcResult.structureBreaks.slice(-10).map((event) => event.kind + " " + event.direction + " em " + event.level + " (" + new Date(event.time).toISOString() + ")").join("; ") + " | Liquidez: " + smcResult.liquiditySweeps.slice(-10).map((event) => event.side + " em " + event.level + " (" + new Date(event.time).toISOString() + ")").join("; ") + " | FVG: " + smcResult.fairValueGaps.slice(-10).map((zone) => zone.direction + " [" + zone.low + ", " + zone.high + "] " + zone.status).join("; ") + " | OB: " + smcResult.orderBlocks.slice(-10).map((zone) => zone.direction + " [" + zone.low + ", " + zone.high + "] " + zone.status).join("; "),
         source: "NEXUS SMC Heuristics",
         timeframe: marketCandlesTimeframe,
       }] : []),
