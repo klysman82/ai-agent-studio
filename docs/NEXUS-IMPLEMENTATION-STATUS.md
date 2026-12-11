@@ -24,7 +24,7 @@ The current build is a functional research foundation, not a fully autonomous tr
 - The TradingView embed remains a visual chart only. It does not synchronize chart drawings, account state or candle data with the NEXUS engine.
 - Custom indicator import/execution, automated chart drawing (OB/FVG/liquidity/BOS/CHOCH), multi-timeframe confluence automation and a local indicator sandbox are not yet implemented.
 - No LLM interpretation service is connected. No paid API is called by the current retrieval or market-data paths. Do not activate Gemini or another paid service without explicit authorization.
-- The legacy `clever-api` Edge Function was redeployed as version 4 with a fixed disabled response (HTTP 410); it no longer reads `GEMINI_API_KEY` or calls Gemini. The secret may remain stored in Supabase, but this function does not use it.
+- The legacy `clever-api` Edge Function was redeployed as version 5 with a fixed disabled response (HTTP 410); it no longer reads `GEMINI_API_KEY` or calls Gemini. The secret may remain stored in Supabase, but this function does not use it.
 - Manual outcome reports remain unverified and excluded from trusted learning. A trusted broker/feed outcome verifier, backtesting, out-of-sample validation, proposal approval UI and rollback controls are still required before learned patterns can affect rules.
 - Alerts, watchlists, continuous monitoring, broker account synchronization and order execution are not implemented. No orders are sent.
 - No real NEXUS user or book had been registered/uploaded during the deployment audit. CI covers isolated database security and application builds; a real browser sign-up/login/upload test still requires a controlled account and a test document.
