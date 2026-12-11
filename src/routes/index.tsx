@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { evaluateConfluences } from "@/lib/nexus-analysis";
 import { createAnalysisSnapshot, recordPatternObservation } from "@/lib/nexus-library";
+import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
 import { calculatePositionSize } from "@/lib/nexus-risk";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -127,6 +128,7 @@ function Index() {
   };
 
   return (
+    <NexusAuthGate>
     <main className="nexus-shell">
       <aside className={`nexus-sidebar ${mobileMenu ? "is-open" : ""}`}>
         <div className="nexus-brand">
@@ -297,6 +299,7 @@ function Index() {
         </div>
       </section>
     </main>
+    </NexusAuthGate>
   );
 }
 
