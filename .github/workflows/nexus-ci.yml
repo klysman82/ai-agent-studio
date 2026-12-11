@@ -62,6 +62,8 @@ jobs:
           cd supabase/functions/nexus-process-document
           deno check index.ts
           deno test parser.test.ts
+          cd ../../functions/clever-api
+          deno check index.ts
 
       - name: Prepare isolated Supabase-compatible database
         env:
