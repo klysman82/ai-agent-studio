@@ -212,7 +212,7 @@ function Index() {
       },
       {
         id: "market-indicators-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
-        kind: "calculation",
+        kind: "calculation" as const,
         label: "Indicadores técnicos calculados",
         detail: [
           "SMA20: " + (technicalResult.indicators[technicalResult.indicators.length - 1]?.sma20?.toString() ?? "indisponível"),
@@ -225,7 +225,7 @@ function Index() {
       },
       {
         id: "market-levels-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
-        kind: "calculation",
+        kind: "calculation" as const,
         label: "Regiões de suporte e resistência",
         detail: technicalResult.levels.length
           ? technicalResult.levels.map((level) => level.kind + " " + level.price + " (" + level.touches + " toques)").join("; ")
