@@ -254,6 +254,14 @@ function Index() {
         timeframe: marketCandlesTimeframe,
       },
     ] : []),
+      ...(customIndicatorResults.length ? [{
+        id: "custom-indicators-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
+        kind: "calculation" as const,
+        label: "Indicadores personalizados do usuário",
+        detail: customIndicatorResults.map((indicator) => indicator.name + " (" + indicator.kind + ", " + indicator.period + "): " + (indicator.latestValue === null ? "indisponível" : indicator.latestValue)).join("; "),
+        source: "NEXUS Custom Indicator Engine",
+        timeframe: marketCandlesTimeframe,
+      }] : []),
       ...(smcResult ? [{
         id: "market-smc-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
         kind: "calculation" as const,
