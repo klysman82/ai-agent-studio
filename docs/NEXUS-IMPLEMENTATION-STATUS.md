@@ -14,6 +14,7 @@
 - PostgreSQL full-text knowledge retrieval with per-user isolation, ranked passages and document/page citations, connected to the analyzer and immutable audit snapshots.
 - Public biquote market-data adapter for closed candles (M1/M5/M15/H1/H4/D1), OHLC validation and deterministic technical calculations; provider quality is explicitly unknown.
 - SVG candlestick chart in the analyzer with OHLC bars, swing points, support/resistance and calculated trendline overlays; the TradingView embed remains a separate visual widget.
+- Each analyzed market-data run archives the exact normalized OHLC candle series, provider identity, quality label, fetch/data timestamps and warnings inside the user-private audit snapshot; the audit screen shows the source and a recent candle sample.
 
 ## Important current limitations
 
