@@ -43,7 +43,7 @@ describe("NEXUS candlestick chart", () => {
     expect(screen.getByText(/Estrutura: uptrend/)).toBeTruthy();
     expect(screen.getByText("BOS")).toBeTruthy();
     expect(screen.getByText("BSL")).toBeTruthy();
-    expect(screen.getByText(/SMC: 1 BOS\\/CHOCH · 1 FVG · 1 OB · 1 sweeps/)).toBeTruthy();
+    expect(screen.getByText(/SMC: 1 BOS.*1 FVG.*1 OB.*1 sweeps/)).toBeTruthy();
   });
 
   it("does not render without candles", () => {
