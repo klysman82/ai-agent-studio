@@ -310,7 +310,7 @@ function Index() {
           warnings: marketDataResult.warnings,
           candles: marketDataResult.data.map((candle) => ({ ...candle })),
         } satisfies MarketDataSnapshot } : {}),
-        engineVersion: "nexus-checklist-1.0.0",
+        engineVersion: "nexus-technical-smc-mtf-1.2.0",
         rulesetVersion: "confluence-1.0.0",
       });
       const selectedCriteria = (Object.keys(criteriaLabels) as Criteria[]).filter((key) => checked[key]);
@@ -469,6 +469,7 @@ function Index() {
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">FVG</span><b className="mt-1 block">{smcResult.fairValueGaps.length}</b></div>
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">Order Blocks</span><b className="mt-1 block">{smcResult.orderBlocks.length}</b></div>
                   </div>}
+                  {smcResult && <div className="space-y-1 text-[11px] text-muted-foreground">{smcResult.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div>}
                   {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} smc={smcResult} />}
                   <p className="text-[11px] text-muted-foreground">Market data by <a href="https://biquote.io" target="_blank" rel="noreferrer" className="underline">biquote</a> · volume não disponível pode aparecer como ausente.</p>
                 </section>
