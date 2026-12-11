@@ -14,6 +14,7 @@ on:
       - architecture/nexus-module-integration-standard
       - feature/nexus-audit-learning-library-rebased
       - feature/nexus-knowledge-retrieval-integration
+      - feature/nexus-biquote-market-data
       - fix/nexus-migration-history-alignment
 
 permissions:
@@ -61,6 +62,8 @@ jobs:
           cd supabase/functions/nexus-process-document
           deno check index.ts
           deno test parser.test.ts
+          cd ../../functions/clever-api
+          deno check index.ts
 
       - name: Prepare isolated Supabase-compatible database
         env:
@@ -127,7 +130,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211002451_nexus_rls_policy_performance.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211002809_nexus_foreign_key_indexes.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211145910_nexus_remove_redundant_indicator_index.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261212000000_nexus_knowledge_full_text_search.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211223942_nexus_knowledge_full_text_search.sql
 
       - name: Test database isolation and learning integrity
         env:
@@ -143,6 +146,8 @@ jobs:
           src/lib/knowledge/types.ts
           src/lib/market-data/types.ts
           src/lib/market-data/types.test.ts
+          src/lib/market-data/biquote.ts
+          src/lib/market-data/biquote.test.ts
           src/lib/integration/contracts.ts
           src/lib/integration/contracts.test.ts
           src/lib/market-data/types.ts
