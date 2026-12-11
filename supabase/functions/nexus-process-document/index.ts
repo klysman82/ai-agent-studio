@@ -1,14 +1,14 @@
-import { withSupabase } from "@supabase/server";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { chunkText, extractDocument, sha256Hex } from "./parser.ts";
 
 const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
 const BUCKET = "nexus-private-library";
 
 function response(status: number, body: Record<string, unknown>) {
-  return Response.json(body, { status });
+  return Response.json(body, { status, headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" } });
 }
 
-Deno.serve(withSupabase({ auth: "user" }, async (request, context) => {
+Deno.serve(async (request) => {
   if (request.method !== "POST") return response(405, { error: "Método não permitido." });
 
   let documentId = "";
@@ -22,9 +22,18 @@ Deno.serve(withSupabase({ auth: "user" }, async (request, context) => {
     return response(400, { error: "Identificador de documento inválido." });
   }
 
-  const userId = context.userClaims?.id;
-  if (!userId) return response(401, { error: "Sessão inválida ou expirada." });
-  const admin = context.supabaseAdmin;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey) {
+    console.error("Configuração obrigatória do Supabase ausente.");
+    return response(500, { error: "Serviço de processamento não configurado." });
+  }
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { data: authData, error: authError } = await admin.auth.getUser(token);
+  if (authError || !authData.user) return response(401, { error: "Sessão inválida ou expirada." });
+  const userId = authData.user.id;
 
   const { data: claimed, error: claimError } = await admin
     .from("nexus_knowledge_documents")
@@ -57,7 +66,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (request, context) => {
     const passages = extracted.pageTexts
       ? extracted.pageTexts.flatMap((pageText, pageIndex) =>
           chunkText(pageText).map((passage) => ({ passage, pageNumber: pageIndex + 1 })))
-      : chunkText(extracted.text).map((passage) => ({ passage, pageNumber: null }));
+      : chunkText(extracted.text).map((passage) => ({ passage, pageNumber: null });
     if (!passages.length) throw new Error("Nenhum trecho utilizável foi extraído.");
 
     const { error: clearError } = await admin.from("nexus_knowledge_passages")
