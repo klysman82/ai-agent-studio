@@ -189,7 +189,7 @@ $$;
 
 reset role;
 
--- Verify all seven foreign-key support indexes from the performance migration exist.
+-- Verify all eight foreign-key support indexes from the performance migration exist.
 do $function$
 declare missing_index text;
 begin
@@ -201,7 +201,8 @@ begin
     ('nexus_knowledge_passages_document_user'),
     ('nexus_learning_proposals_approved_by'),
     ('nexus_learning_proposals_user'),
-    ('nexus_pattern_observations_analysis_user')
+    ('nexus_pattern_observations_analysis_user'),
+    ('nexus_indicators_user')
   ) as expected(name)
   where to_regclass(format('public.%I', expected.name)) is null
   limit 1;
