@@ -82,7 +82,7 @@ export async function uploadKnowledgeDocument(file: File) {
       processingError: latest?.extraction_error ?? processingError.message,
     };
   }
-  return { ...data, status: processed?.status ?? data.status };
+  return { ...data, status: processed?.status ?? data.status, processingError: null };
 }
 
 export async function createAnalysisSnapshot(input: AuditableAnalysis) {
