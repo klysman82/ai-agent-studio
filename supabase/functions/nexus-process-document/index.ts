@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { withSupabase } from "npm:@supabase/server@1.10.0";
 import { chunkText, extractDocument, sha256Hex } from "./parser.ts";
 
 const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
@@ -31,21 +31,11 @@ Deno.serve(async (request: Request) => {
     return response(400, { error: "Identificador de documento inválido." });
   }
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceKey) {
-    console.error("Configuração obrigatória do Supabase ausente.");
-    return response(500, { error: "Serviço de processamento não configurado." });
-  }
-
-  // A chave privilegiada existe apenas no ambiente servidor. O JWT do usuário
-  // é validado no Auth antes de qualquer consulta ou alteração de dados.
-  const admin = createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-  const { data: authData, error: authError } = await admin.auth.getUser(token);
-  if (authError || !authData.user) return response(401, { error: "Sessão inválida ou expirada." });
-  const userId = authData.user.id;
+  // O wrapper valida o JWT antes de executar o handler. A identidade vem
+  // exclusivamente das claims verificadas, nunca do corpo enviado pelo cliente.
+  const userId = context.userClaims?.id;
+  if (!userId) return response(401, { error: "Sessão inválida ou expirada." });
+  const admin = context.supabaseAdmin;
 
   // Atualização condicional reserva o documento uma única vez e restringe a
   // operação ao proprietário autenticado.
@@ -124,4 +114,4 @@ Deno.serve(async (request: Request) => {
     }).eq("id", claimed.id).eq("user_id", claimed.user_id).eq("status", "processing");
     return response(422, { documentId: claimed.id, status: "failed", error: message });
   }
-});
+}));
