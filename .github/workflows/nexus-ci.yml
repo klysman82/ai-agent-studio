@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - feature/nexus-market-data-foundation
+      - feature/nexus-technical-analysis-engine
       - feature/nexus-knowledge-indicators-chart
       - architecture/nexus-module-integration-standard
       - feature/nexus-audit-learning-library-rebased
