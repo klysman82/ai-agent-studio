@@ -258,7 +258,7 @@ function Index() {
         id: "custom-indicators-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
         kind: "calculation" as const,
         label: "Indicadores personalizados do usuário",
-        detail: customIndicatorResults.map((indicator) => indicator.name + " (" + indicator.kind + ", " + indicator.period + "): " + (indicator.latestValue === null ? "indisponível" : indicator.latestValue)).join("; "),
+        detail: customIndicatorResults.map((indicator) => indicator.name + " [" + indicator.expression + "]: " + (indicator.latestValue === null ? "indisponível" : indicator.latestValue)).join("; "),
         source: "NEXUS Custom Indicator Engine",
         timeframe: marketCandlesTimeframe,
       }] : []),
@@ -493,7 +493,7 @@ function Index() {
                   {customIndicatorResults.length > 0 && <section className="rounded-lg border border-border p-3">
                     <h3 className="text-sm font-semibold">Indicadores personalizados · {marketCandlesTimeframe}</h3>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">{customIndicatorResults.map((indicator) => <div key={indicator.name} className="flex items-center justify-between rounded-md bg-background p-2 text-xs">
-                      <span><b>{indicator.name}</b><span className="ml-2 text-muted-foreground">{indicator.kind} · período {indicator.period}</span></span>
+                      <span><b>{indicator.name}</b><span className="ml-2 text-muted-foreground">{indicator.expression}</span></span>
                       <b className="tabular-nums">{indicator.latestValue === null ? "—" : indicator.latestValue.toFixed(5)}</b>
                     </div>)}</div>
                   </section>}
