@@ -30,6 +30,7 @@ export type CustomIndicatorResult = {
   name: string;
   kind: CustomIndicatorKind;
   period: number;
+  expression: string;
   latestValue: number | null;
   values: (number | null)[];
 };
@@ -90,6 +91,7 @@ export function summarizeCustomIndicator(
     name,
     kind: definition.kind,
     period: definition.period,
+    expression: indicatorSourceCode(definition),
     latestValue: values[values.length - 1] ?? null,
     values,
   };
