@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AuditableAnalysis, Outcome } from "@/lib/nexus-learning";
 import { buildMarketEvidenceSnapshot, summarizePattern, type PatternSample } from "@/lib/nexus-learning";
 import { indicatorSourceCode, validateCustomIndicatorDefinition, type CustomIndicatorDefinition, type CustomIndicatorRecord } from "@/lib/nexus-indicators";
+import { validateAnnotationContext, validateChartAnnotation, type ChartAnnotation, type ChartAnnotationRecord } from "@/lib/nexus-annotations";
 
 const db = nexusSupabase as unknown as SupabaseClient;
 const BUCKET = "nexus-private-library";
