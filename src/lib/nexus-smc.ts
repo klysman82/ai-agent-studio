@@ -77,8 +77,7 @@ function zoneStatus(
 function findOrderBlock(
   candles: MarketCandle[],
   event: StructureBreakEvent,
-  lookback: number,
-): SMCZone | null {
+ ): SMCZone | null {
   const firstIndex = Math.max(0, event.index - 10);
   for (let index = event.index - 1; index >= firstIndex; index--) {
     const candle = candles[index]!;
@@ -209,7 +208,7 @@ export function analyzeSmartMoneyConcepts(candles: MarketCandle[], lookback = 3)
   }
 
   const orderBlocks = structureBreaks
-    .map((event) => findOrderBlock(candles, event, lookback))
+    .map((event) => findOrderBlock(candles, event))
     .filter((zone): zone is SMCZone => zone !== null);
 
   const warnings = [
