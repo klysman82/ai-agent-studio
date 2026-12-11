@@ -11,6 +11,8 @@ import { analyzeTechnicalMarket, type TechnicalAnalysis } from "@/lib/nexus-tech
 import { NexusCandlestickChart } from "@/components/nexus/NexusCandlestickChart";
 import { analyzeMultiTimeframe, type MultiTimeframeAnalysis } from "@/lib/nexus-multitimeframe";
 import { analyzeSmartMoneyConcepts, type SMCAnalysis } from "@/lib/nexus-smc";
+import { summarizeCustomIndicator, type CustomIndicatorResult } from "@/lib/nexus-indicators";
+import { listCustomIndicators } from "@/lib/nexus-library";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, Check, ClipboardList,
@@ -80,6 +82,7 @@ function Index() {
   const [marketCandlesTimeframe, setMarketCandlesTimeframe] = useState<MarketTimeframe>("H4");
   const [technicalResult, setTechnicalResult] = useState<TechnicalAnalysis | null>(null);
   const [smcResult, setSmcResult] = useState<SMCAnalysis | null>(null);
+  const [customIndicatorResults, setCustomIndicatorResults] = useState<CustomIndicatorResult[]>([]);
   const [multiTimeframeResult, setMultiTimeframeResult] = useState<MultiTimeframeAnalysis | null>(null);
   const [multiTimeframeSnapshots, setMultiTimeframeSnapshots] = useState<MarketDataSnapshot[]>([]);
   const [balance, setBalance] = useState("");
@@ -116,6 +119,8 @@ function Index() {
       });
       const analysis = analyzeTechnicalMarket(result.data);
       const smc = analyzeSmartMoneyConcepts(result.data);
+      const savedIndicators = await listCustomIndicators().catch(() => []);
+      setCustomIndicatorResults(savedIndicators.map((indicator) => summarizeCustomIndicator(indicator.name, indicator.manifest, result.data)));
       setMarketCandles(result.data);
       setMarketCandlesTimeframe(timeframe as MarketTimeframe);
       setMarketDataResult(result);
@@ -125,6 +130,7 @@ function Index() {
     } catch (error) {
       setMarketDataResult(null);
       setSmcResult(null);
+      setCustomIndicatorResults([]);
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar os candles.");
     } finally {
       setMarketDataBusy(false);
@@ -153,6 +159,8 @@ function Index() {
       }));
       const combined = analyzeMultiTimeframe(analyses);
       const h4Smc = analyzeSmartMoneyConcepts(results[0]!.data);
+      const savedIndicators = await listCustomIndicators().catch(() => []);
+      setCustomIndicatorResults(savedIndicators.map((indicator) => summarizeCustomIndicator(indicator.name, indicator.manifest, results[0]!.data)));
       const snapshots: MarketDataSnapshot[] = results.map((result, index) => ({
         symbol,
         timeframe: frames[index]!,
@@ -176,6 +184,7 @@ function Index() {
       setMultiTimeframeResult(null);
       setMultiTimeframeSnapshots([]);
       setSmcResult(null);
+      setCustomIndicatorResults([]);
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar todos os períodos.");
     } finally {
       setMarketDataBusy(false);
@@ -437,8 +446,8 @@ function Index() {
               <section className="nexus-panel analyzer-panel">
                 <div className="panel-heading"><div><h3>Configuração da análise</h3><p>Preencha os dados observados no gráfico. O sistema não presume informações ausentes.</p></div><span className="panel-step">01 — INPUT</span></div>
                 <div className="analyzer-fields">
-                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); }} placeholder="Ex.: EURUSD" />
-                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
+                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); setCustomIndicatorResults([]); }} placeholder="Ex.: EURUSD" />
+                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); setCustomIndicatorResults([]); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
                 </div>
                 <section className="mt-4 space-y-3 rounded-xl border border-border bg-background/50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
