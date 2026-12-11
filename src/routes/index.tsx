@@ -10,6 +10,7 @@ import type { MarketCandle, MarketDataResult, MarketTimeframe } from "@/lib/mark
 import { analyzeTechnicalMarket, type TechnicalAnalysis } from "@/lib/nexus-technical";
 import { NexusCandlestickChart } from "@/components/nexus/NexusCandlestickChart";
 import { analyzeMultiTimeframe, type MultiTimeframeAnalysis } from "@/lib/nexus-multitimeframe";
+import { analyzeSmartMoneyConcepts, type SMCAnalysis } from "@/lib/nexus-smc";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, Check, ClipboardList,
@@ -78,6 +79,7 @@ function Index() {
   const [marketDataResult, setMarketDataResult] = useState<MarketDataResult<MarketCandle[]> | null>(null);
   const [marketCandlesTimeframe, setMarketCandlesTimeframe] = useState<MarketTimeframe>("H4");
   const [technicalResult, setTechnicalResult] = useState<TechnicalAnalysis | null>(null);
+  const [smcResult, setSmcResult] = useState<SMCAnalysis | null>(null);
   const [multiTimeframeResult, setMultiTimeframeResult] = useState<MultiTimeframeAnalysis | null>(null);
   const [multiTimeframeSnapshots, setMultiTimeframeSnapshots] = useState<MarketDataSnapshot[]>([]);
   const [balance, setBalance] = useState("");
@@ -101,6 +103,7 @@ function Index() {
     setMarketDataBusy(true);
     setMarketDataMessage("Buscando candles fechados...");
     setTechnicalResult(null);
+    setSmcResult(null);
     setMarketCandles([]);
     setMarketDataResult(null);
     setMultiTimeframeResult(null);
@@ -112,13 +115,16 @@ function Index() {
         limit: 300,
       });
       const analysis = analyzeTechnicalMarket(result.data);
+      const smc = analyzeSmartMoneyConcepts(result.data);
       setMarketCandles(result.data);
       setMarketCandlesTimeframe(timeframe as MarketTimeframe);
       setMarketDataResult(result);
       setTechnicalResult(analysis);
+      setSmcResult(smc);
       setMarketDataMessage(result.data.length + " candles fechados recebidos de " + result.providerName + ". Qualidade: não verificada.");
     } catch (error) {
       setMarketDataResult(null);
+      setSmcResult(null);
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar os candles.");
     } finally {
       setMarketDataBusy(false);
@@ -146,6 +152,7 @@ function Index() {
         candleCount: result.data.length,
       }));
       const combined = analyzeMultiTimeframe(analyses);
+      const h4Smc = analyzeSmartMoneyConcepts(results[0]!.data);
       const snapshots: MarketDataSnapshot[] = results.map((result, index) => ({
         symbol,
         timeframe: frames[index]!,
@@ -162,11 +169,13 @@ function Index() {
       setMarketCandles(results[0]!.data);
       setMarketCandlesTimeframe("H4");
       setTechnicalResult(analyses[0]!.analysis);
+      setSmcResult(h4Smc);
       setMarketDataResult(results[0]!);
       setMarketDataMessage("Quatro períodos carregados. A fonte continua indicativa e não verificada pela corretora.");
     } catch (error) {
       setMultiTimeframeResult(null);
       setMultiTimeframeSnapshots([]);
+      setSmcResult(null);
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar todos os períodos.");
     } finally {
       setMarketDataBusy(false);
