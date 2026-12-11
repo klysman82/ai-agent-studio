@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - feature/nexus-market-data-foundation
+      - feature/nexus-technical-analysis-engine-rebased
       - feature/nexus-knowledge-indicators-chart
       - architecture/nexus-module-integration-standard
       - feature/nexus-audit-learning-library-rebased
@@ -142,6 +143,10 @@ jobs:
           src/lib/market-data/types.test.ts
           src/lib/integration/contracts.ts
           src/lib/integration/contracts.test.ts
+          src/lib/market-data/types.ts
+          src/lib/market-data/types.test.ts
+          src/lib/nexus-technical.ts
+          src/lib/nexus-technical.test.ts
           src/lib/nexus-analysis.ts
           src/lib/nexus-risk.ts
           src/lib/nexus-analysis.test.ts
