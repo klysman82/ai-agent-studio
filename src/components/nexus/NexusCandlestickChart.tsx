@@ -1,6 +1,7 @@
 import type { MarketCandle } from "@/lib/market-data/types";
 import type { TechnicalAnalysis } from "@/lib/nexus-technical";
 import type { SMCAnalysis } from "@/lib/nexus-smc";
+import type { ChartAnnotationRecord } from "@/lib/nexus-annotations";
 
 type Props = {
   candles: MarketCandle[];
@@ -8,6 +9,7 @@ type Props = {
   symbol: string;
   timeframe: string;
   smc?: SMCAnalysis | null;
+  annotations?: ChartAnnotationRecord[];
 };
 
 const WIDTH = 1000;
@@ -25,7 +27,7 @@ function priceText(price: number, symbol: string) {
   return price.toFixed(digits);
 }
 
-export function NexusCandlestickChart({ candles, analysis, symbol, timeframe, smc }: Props) {
+export function NexusCandlestickChart({ candles, analysis, symbol, timeframe, smc, annotations = [] }: Props) {
   if (!candles.length) return null;
 
   const plotWidth = WIDTH - LEFT - RIGHT;
@@ -39,6 +41,7 @@ export function NexusCandlestickChart({ candles, analysis, symbol, timeframe, sm
     ...(smc?.orderBlocks ?? []).flatMap((zone) => [zone.low, zone.high]),
     ...(smc?.structureBreaks ?? []).map((event) => event.level),
     ...(smc?.liquiditySweeps ?? []).map((event) => event.wickExtreme),
+    ...annotations.flatMap((item) => item.annotation.type === "horizontal_line" ? [item.annotation.price] : item.annotation.type === "price_zone" ? [item.annotation.low, item.annotation.high] : [item.annotation.start.price, item.annotation.end.price]),
   ];
   const rawMin = Math.min(...allPrices);
   const rawMax = Math.max(...allPrices);
@@ -77,6 +80,28 @@ export function NexusCandlestickChart({ candles, analysis, symbol, timeframe, sm
             </g>
           ))}
 
+          {annotations.map((item) => {
+            const annotation = item.annotation;
+            if (annotation.type === "horizontal_line") {
+              return <g key={item.id}>
+                <line x1={LEFT} x2={WIDTH - RIGHT} y1={yAt(annotation.price)} y2={yAt(annotation.price)} className="stroke-amber-300" strokeWidth="2" strokeDasharray="6 3" />
+                <text x={WIDTH - RIGHT - 4} y={yAt(annotation.price) - 7} textAnchor="end" className="fill-amber-300 text-[11px]">{annotation.label || "Linha manual"} {priceText(annotation.price, symbol)}</text>
+              </g>;
+            }
+            if (annotation.type === "price_zone") {
+              return <g key={item.id}>
+                <rect x={LEFT} y={yAt(annotation.high)} width={plotWidth} height={Math.max(1, yAt(annotation.low) - yAt(annotation.high))} className="fill-amber-300 stroke-amber-300" fillOpacity="0.08" strokeDasharray="5 4" />
+                <text x={LEFT + 6} y={yAt(annotation.high) - 6} className="fill-amber-300 text-[11px]">{annotation.label || "Zona manual"}</text>
+              </g>;
+            }
+            const startIndex = indexAtTime(annotation.start.time);
+            const endIndex = indexAtTime(annotation.end.time);
+            if (startIndex < 0 || endIndex < 0) return null;
+            return <g key={item.id}>
+              <line x1={xAt(startIndex)} y1={yAt(annotation.start.price)} x2={xAt(endIndex)} y2={yAt(annotation.end.price)} className="stroke-amber-300" strokeWidth="2.2" />
+              <text x={xAt(endIndex)} y={yAt(annotation.end.price) - 7} className="fill-amber-300 text-[11px]">{annotation.label || "Tendência manual"}</text>
+            </g>;
+          })}
           {(smc?.fairValueGaps ?? []).map((zone, index) => (
             <rect
               key={"fvg-" + zone.time + "-" + index}
@@ -187,6 +212,7 @@ export function NexusCandlestickChart({ candles, analysis, symbol, timeframe, sm
         <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-sky-400" /> Linha de tendência</span>
         <span>Estrutura: {analysis.marketStructure}</span>
         {smc && <span>SMC: {smc.structureBreaks.length} BOS/CHOCH · {smc.fairValueGaps.length} FVG · {smc.orderBlocks.length} OB · {smc.liquiditySweeps.length} sweeps</span>}
+        {annotations.length > 0 && <span>Anotações manuais: {annotations.length}</span>}
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground">Visualização técnica calculada sobre dados indicativos. Confirme níveis e preços na corretora; este gráfico não é uma cotação oficial nem uma recomendação de operação.</p>
     </section>
