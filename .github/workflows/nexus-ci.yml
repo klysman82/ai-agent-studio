@@ -56,8 +56,9 @@ jobs:
 
       - name: Validate secure document processor
         run: |
-          deno check supabase/functions/nexus-process-document/index.ts
-          deno test supabase/functions/nexus-process-document/parser.test.ts
+          cd supabase/functions/nexus-process-document
+          deno check index.ts
+          deno test parser.test.ts
 
       - name: Prepare isolated Supabase-compatible database
         env:
