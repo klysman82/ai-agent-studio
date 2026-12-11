@@ -83,7 +83,10 @@ Deno.serve(async (request: Request) => {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const contentHash = await sha256Hex(bytes);
     const extracted = await extractDocument(claimed.original_name, claimed.mime_type, bytes);
-    const passages = chunkText(extracted.text);
+    const passages = extracted.pageTexts
+      ? extracted.pageTexts.flatMap((pageText, pageIndex) =>
+          chunkText(pageText).map((passage) => ({ passage, pageNumber: pageIndex + 1 })))
+      : chunkText(extracted.text).map((passage) => ({ passage, pageNumber: null }));
     if (!passages.length) throw new Error("Nenhum trecho utilizável foi extraído.");
 
     const { error: clearError } = await admin.from("nexus_knowledge_passages")
@@ -91,11 +94,11 @@ Deno.serve(async (request: Request) => {
     if (clearError) throw new Error("Não foi possível preparar a indexação do documento.");
 
     for (let offset = 0; offset < passages.length; offset += 100) {
-      const batch = passages.slice(offset, offset + 100).map((passage, index) => ({
+      const batch = passages.slice(offset, offset + 100).map((item, index) => ({
         document_id: claimed.id,
         user_id: claimed.user_id,
-        passage_text: passage,
-        page_number: null,
+        passage_text: item.passage,
+        page_number: item.pageNumber,
         metadata: { chunk_index: offset + index, extraction: "text-v1" },
       }));
       const { error } = await admin.from("nexus_knowledge_passages").insert(batch);
