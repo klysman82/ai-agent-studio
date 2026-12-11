@@ -15,7 +15,7 @@
 ## Important current limitations
 
 This is a working foundation, not the finished AI analyst:
-- The SQL migration must be applied only to the external NEXUS project (`dmgeckkhmrmcnuuovunv`) after validating the migration in a safe environment. It has not been applied; the repository's `supabase/config.toml` still identifies the separate Lovable Cloud project.
+- The two database migrations are applied and verified on the external NEXUS project (`dmgeckkhmrmcnuuovunv`): `nexus_knowledge_audit_learning` and `nexus_rls_policy_performance`. The repo's `supabase/config.toml` still identifies the separate Lovable Cloud project, so future CLI migration commands must explicitly target the external NEXUS project and must not assume the local config is the target.
 - The new NEXUS modules use a dedicated client and independent email/password authentication against the external Supabase project. This intentionally does not reuse Lovable Cloud sessions.
 - The dedicated client defaults to the external NEXUS project and accepts `VITE_NEXUS_SUPABASE_URL` / `VITE_NEXUS_SUPABASE_PUBLISHABLE_KEY` overrides (see `.env.nexus.example`). The embedded key is a public publishable key; never replace it with a secret/service-role key.
 - Uploads are private and metadata is stored, but PDF/DOCX/XLSX extraction, OCR, chunking, embeddings and semantic retrieval still require a secured server-side processing worker.
@@ -25,6 +25,17 @@ This is a working foundation, not the finished AI analyst:
 - Manual review reports are not market-verified. Only a future trusted server-side candle feed can mark 24h outcomes as verified and pass them to pattern statistics. The 48h and 5d reports remain separate audit context.
 - Pattern statistics are descriptive. Backtesting, out-of-sample validation, costs, approval workflow UI and rollback activation must be implemented before a learned rule can influence live analysis.
 - No broker order execution is implemented.
+
+## Verified deployment state (2026-12-11)
+
+- External project status: `ACTIVE_HEALTHY`; PostgreSQL 17.
+- Both migrations are registered in the external project.
+- Eight NEXUS public tables exist with RLS enabled; no anonymous SELECT privileges are granted.
+- Private bucket `nexus-private-library` exists with a 50 MB limit and the intended file types.
+- `public.rls_auto_enable()` remains attached to its DDL event trigger, but execution is revoked from `PUBLIC`, `anon` and `authenticated`.
+- Supabase security/performance/health advisor query returned no warnings after the RLS policy optimization migration.
+- Latest PR CI validates frozen install, isolated PostgreSQL/pgvector migrations, database security smoke tests, ESLint, TypeScript, Vitest and production build.
+- No real NEXUS users or uploaded documents existed at deployment verification time. End-to-end sign-up/login and file upload still require a controlled application test.
 
 ## Safety invariants
 
