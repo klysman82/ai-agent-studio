@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { evaluateConfluences } from "@/lib/nexus-analysis";
-import { createAnalysisSnapshot, listCustomIndicators, recordPatternObservation, searchKnowledgePassages, type KnowledgeSearchResult } from "@/lib/nexus-library";
+import { createAnalysisSnapshot, createChartAnnotation, deleteChartAnnotation, listChartAnnotations, listCustomIndicators, recordPatternObservation, searchKnowledgePassages, type KnowledgeSearchResult } from "@/lib/nexus-library";
 import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
 import { TradingViewChart } from "@/components/nexus/TradingViewChart";
 import { calculatePositionSize } from "@/lib/nexus-risk";
@@ -12,6 +12,7 @@ import { NexusCandlestickChart } from "@/components/nexus/NexusCandlestickChart"
 import { analyzeMultiTimeframe, type MultiTimeframeAnalysis } from "@/lib/nexus-multitimeframe";
 import { analyzeSmartMoneyConcepts, type SMCAnalysis } from "@/lib/nexus-smc";
 import { summarizeCustomIndicator, type CustomIndicatorResult } from "@/lib/nexus-indicators";
+import type { ChartAnnotation, ChartAnnotationRecord } from "@/lib/nexus-annotations";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, Check, ClipboardList,
@@ -82,6 +83,16 @@ function Index() {
   const [technicalResult, setTechnicalResult] = useState<TechnicalAnalysis | null>(null);
   const [smcResult, setSmcResult] = useState<SMCAnalysis | null>(null);
   const [customIndicatorResults, setCustomIndicatorResults] = useState<CustomIndicatorResult[]>([]);
+  const [chartAnnotations, setChartAnnotations] = useState<ChartAnnotationRecord[]>([]);
+  const [annotationType, setAnnotationType] = useState<"horizontal_line" | "price_zone" | "trendline">("horizontal_line");
+  const [annotationLabel, setAnnotationLabel] = useState("");
+  const [annotationPrice, setAnnotationPrice] = useState("");
+  const [annotationLow, setAnnotationLow] = useState("");
+  const [annotationHigh, setAnnotationHigh] = useState("");
+  const [annotationStartPrice, setAnnotationStartPrice] = useState("");
+  const [annotationEndPrice, setAnnotationEndPrice] = useState("");
+  const [annotationBusy, setAnnotationBusy] = useState(false);
+  const [annotationMessage, setAnnotationMessage] = useState("");
   const [multiTimeframeResult, setMultiTimeframeResult] = useState<MultiTimeframeAnalysis | null>(null);
   const [multiTimeframeSnapshots, setMultiTimeframeSnapshots] = useState<MarketDataSnapshot[]>([]);
   const [balance, setBalance] = useState("");
@@ -124,11 +135,13 @@ function Index() {
       setMarketCandles(result.data);
       setMarketCandlesTimeframe(timeframe as MarketTimeframe);
       setMarketDataResult(result);
+      setChartAnnotations(await listChartAnnotations(symbol, timeframe).catch(() => []));
       setTechnicalResult(analysis);
       setSmcResult(smc);
       setMarketDataMessage(result.data.length + " candles fechados recebidos de " + result.providerName + ". Qualidade: não verificada.");
     } catch (error) {
       setMarketDataResult(null);
+      setChartAnnotations([]);
       setSmcResult(null);
       setCustomIndicatorResults([]);
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar os candles.");
@@ -181,6 +194,7 @@ function Index() {
       setTechnicalResult(analyses[0]!.analysis);
       setSmcResult(h4Smc);
       setMarketDataResult(results[0]!);
+      setChartAnnotations(await listChartAnnotations(symbol, "H4").catch(() => []));
       setMarketDataMessage("Quatro períodos carregados. A fonte continua indicativa e não verificada pela corretora.");
     } catch (error) {
       setMultiTimeframeResult(null);
@@ -190,6 +204,57 @@ function Index() {
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar todos os períodos.");
     } finally {
       setMarketDataBusy(false);
+    }
+  };
+
+  const handleSaveAnnotation = async () => {
+    if (!marketCandles.length) {
+      setAnnotationMessage("Carregue candles antes de salvar uma anotação.");
+      return;
+    }
+    setAnnotationBusy(true);
+    setAnnotationMessage("");
+    try {
+      let annotation: ChartAnnotation;
+      if (annotationType === "horizontal_line") {
+        annotation = { type: "horizontal_line", price: Number(annotationPrice), label: annotationLabel };
+      } else if (annotationType === "price_zone") {
+        annotation = { type: "price_zone", low: Number(annotationLow), high: Number(annotationHigh), label: annotationLabel };
+      } else {
+        annotation = {
+          type: "trendline",
+          start: { time: marketCandles[0]!.time, price: Number(annotationStartPrice) },
+          end: { time: marketCandles[marketCandles.length - 1]!.time, price: Number(annotationEndPrice) },
+          label: annotationLabel,
+        };
+      }
+      const saved = await createChartAnnotation(symbol, marketCandlesTimeframe, annotation);
+      setChartAnnotations((current) => [...current, saved]);
+      setAnnotationLabel("");
+      setAnnotationPrice("");
+      setAnnotationLow("");
+      setAnnotationHigh("");
+      setAnnotationStartPrice("");
+      setAnnotationEndPrice("");
+      setAnnotationMessage("Anotação privada salva no gráfico.");
+    } catch (error) {
+      setAnnotationMessage(error instanceof Error ? error.message : "Não foi possível salvar a anotação.");
+    } finally {
+      setAnnotationBusy(false);
+    }
+  };
+
+  const handleDeleteAnnotation = async (annotationId: string) => {
+    setAnnotationBusy(true);
+    setAnnotationMessage("");
+    try {
+      await deleteChartAnnotation(annotationId);
+      setChartAnnotations((current) => current.filter((item) => item.id !== annotationId));
+      setAnnotationMessage("Anotação removida.");
+    } catch (error) {
+      setAnnotationMessage(error instanceof Error ? error.message : "Não foi possível remover a anotação.");
+    } finally {
+      setAnnotationBusy(false);
     }
   };
 
