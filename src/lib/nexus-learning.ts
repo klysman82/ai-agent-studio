@@ -1,6 +1,21 @@
 export type TradeDecision = "BUY" | "SELL" | "AGUARDAR";
 export type Outcome = "target_hit" | "invalidation_hit" | "neither" | "ambiguous" | "unavailable";
 
+import type { MarketCandle, MarketDataQuality } from "@/lib/market-data/types";
+
+export interface MarketDataSnapshot {
+  symbol: string;
+  timeframe: string;
+  providerId: string;
+  providerName: string;
+  quality: MarketDataQuality;
+  fetchedAt: number;
+  dataTimestamp: number;
+  warnings: string[];
+  candles: MarketCandle[];
+}
+
+
 export interface EvidenceItem {
   id: string;
   kind: "user_input" | "market_fact" | "calculation" | "retrieved_reference" | "interpretation" | "unknown";
@@ -23,6 +38,7 @@ export interface AuditableAnalysis {
   limitations: string[];
   engineVersion: string;
   rulesetVersion: string;
+  marketDataSnapshot?: MarketDataSnapshot;
 }
 
 export interface PatternSample {
