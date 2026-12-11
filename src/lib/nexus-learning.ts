@@ -1,7 +1,7 @@
+import type { MarketCandle, MarketDataQuality } from "@/lib/market-data/types";
+
 export type TradeDecision = "BUY" | "SELL" | "AGUARDAR";
 export type Outcome = "target_hit" | "invalidation_hit" | "neither" | "ambiguous" | "unavailable";
-
-import type { MarketCandle, MarketDataQuality } from "@/lib/market-data/types";
 
 export interface MarketDataSnapshot {
   symbol: string;
@@ -39,6 +39,14 @@ export interface AuditableAnalysis {
   engineVersion: string;
   rulesetVersion: string;
   marketDataSnapshot?: MarketDataSnapshot;
+}
+
+export function buildMarketEvidenceSnapshot(input: Pick<AuditableAnalysis, "evidence" | "marketDataSnapshot">) {
+  return {
+    reportType: "auditable" as const,
+    evidence: input.evidence,
+    marketDataSnapshot: input.marketDataSnapshot ?? null,
+  };
 }
 
 export interface PatternSample {
