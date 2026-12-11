@@ -100,10 +100,11 @@ function extractDocx(files: Record<string, Uint8Array>): string {
     if (Array.isArray(node)) return node.flatMap(collectParagraphs);
     if (!node || typeof node !== "object") return [];
     const record = node as Record<string, unknown>;
-    if (record["w:p"] !== undefined) {
-      return asArray(record["w:p"]).map((paragraph) => textLeaves(paragraph).join(""));
-    }
-    return Object.values(record).flatMap(collectParagraphs);
+    const current = asArray(record["w:p"]).map((paragraph) => textLeaves(paragraph).join(""));
+    const nested = Object.entries(record)
+      .filter(([key]) => key !== "w:p")
+      .flatMap(([, child]) => collectParagraphs(child));
+    return [...current, ...nested];
   };
   const paragraphs = collectParagraphs(parsed?.["w:document"]?.["w:body"]);
   return paragraphs.join("\n") || textLeaves(parsed?.["w:document"]?.["w:body"]).join(" ");
