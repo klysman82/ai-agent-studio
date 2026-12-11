@@ -14,6 +14,7 @@ on:
       - architecture/nexus-module-integration-standard
       - feature/nexus-audit-learning-library-rebased
       - feature/nexus-knowledge-retrieval-integration
+      - feature/nexus-biquote-market-data
       - fix/nexus-migration-history-alignment
 
 permissions:
@@ -143,6 +144,8 @@ jobs:
           src/lib/knowledge/types.ts
           src/lib/market-data/types.ts
           src/lib/market-data/types.test.ts
+          src/lib/market-data/biquote.ts
+          src/lib/market-data/biquote.test.ts
           src/lib/integration/contracts.ts
           src/lib/integration/contracts.test.ts
           src/lib/market-data/types.ts
