@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { evaluateConfluences } from "@/lib/nexus-analysis";
 import { createAnalysisSnapshot, recordPatternObservation } from "@/lib/nexus-library";
 import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
+import { TradingViewChart } from "@/components/nexus/TradingViewChart";
 import { calculatePositionSize } from "@/lib/nexus-risk";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -186,6 +187,10 @@ function Index() {
           {tab === "overview" && (
             <>
               <div className="nexus-notice"><div className="notice-icon"><CircleAlert size={18} /></div><div><b>Conexão de mercado ainda não configurada</b><p>O NEXUS não recebe cotações em tempo real nesta versão. Nenhum preço, gráfico ou sinal será inventado. Configure uma fonte de dados antes de ativar o monitoramento.</p></div><button onClick={() => openTab("analyzer")}>Abrir analisador <ArrowUpRight size={15} /></button></div>
+              <TradingViewChart
+                symbol={symbol.includes(":") ? symbol : "FX:" + symbol.toUpperCase()}
+                interval={{ M1: "1", M5: "5", M15: "15", H1: "60", H4: "240", D1: "D" }[timeframe] ?? "240"}
+              />
               <div className="nexus-section-title"><div><h2>Painel operacional</h2><p>Indicadores do ambiente de análise</p></div><span className="period-pill">SESSÃO ATUAL <ChevronDown size={14} /></span></div>
               <div className="nexus-metric-grid">
                 <Metric icon={<LineChart size={18} />} label="Ativos monitorados" value="0" detail="Aguardando integração" />
