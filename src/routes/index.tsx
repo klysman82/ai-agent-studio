@@ -149,6 +149,29 @@ function Index() {
         source: "NEXUS Technical Engine",
         timeframe,
       },
+      {
+        id: "market-indicators-" + symbol.toUpperCase() + "-" + timeframe,
+        kind: "calculation",
+        label: "Indicadores técnicos calculados",
+        detail: [
+          "SMA20: " + (technicalResult.indicators[technicalResult.indicators.length - 1]?.sma20?.toString() ?? "indisponível"),
+          "EMA20: " + (technicalResult.indicators[technicalResult.indicators.length - 1]?.ema20?.toString() ?? "indisponível"),
+          "RSI14: " + (technicalResult.indicators[technicalResult.indicators.length - 1]?.rsi14?.toString() ?? "indisponível"),
+          "ATR14: " + (technicalResult.indicators[technicalResult.indicators.length - 1]?.atr14?.toString() ?? "indisponível"),
+        ].join("; "),
+        source: "NEXUS Technical Engine",
+        timeframe,
+      },
+      {
+        id: "market-levels-" + symbol.toUpperCase() + "-" + timeframe,
+        kind: "calculation",
+        label: "Regiões de suporte e resistência",
+        detail: technicalResult.levels.length
+          ? technicalResult.levels.map((level) => level.kind + " " + level.price + " (" + level.touches + " toques)").join("; ")
+          : "Nenhuma região com o mínimo de toques foi identificada.",
+        source: "NEXUS Technical Engine",
+        timeframe,
+      },
     ] : [];
     const evidence: EvidenceItem[] = [
       ...(Object.keys(criteriaLabels) as Criteria[])
@@ -182,7 +205,7 @@ function Index() {
         limitations: [
           "Checklist informado manualmente pelo usuário.",
           ...(marketCandles.length ? ["Candles de fonte externa indicativa, qualidade desconhecida e não verificados pela corretora."] : ["Nenhum candle real foi carregado nesta análise."]),
-          "Sem execução de indicadores ou validação automática de estrutura.",
+          ...(technicalResult ? [] : ["Indicadores e estrutura técnica não foram calculados porque nenhum candle foi carregado."]),
           "Nenhuma entrada ou alvo foi calculado.",
           ...(knowledgeQuestion.trim().length >= 2 && retrievedEvidence.length === 0 ? ["A consulta à biblioteca não retornou trechos utilizáveis ou a busca estava indisponível."] : []),
         ],
@@ -313,8 +336,8 @@ function Index() {
               <section className="nexus-panel analyzer-panel">
                 <div className="panel-heading"><div><h3>Configuração da análise</h3><p>Preencha os dados observados no gráfico. O sistema não presume informações ausentes.</p></div><span className="panel-step">01 — INPUT</span></div>
                 <div className="analyzer-fields">
-                  <Field label="Ativo / par" value={symbol} onChange={setSymbol} placeholder="Ex.: EURUSD" />
-                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => setTimeframe(event.target.value)}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
+                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); }} placeholder="Ex.: EURUSD" />
+                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
                 </div>
                 <section className="mt-4 space-y-3 rounded-xl border border-border bg-background/50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
