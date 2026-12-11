@@ -106,6 +106,7 @@ function Index() {
     setMarketDataMessage("Buscando candles fechados...");
     setTechnicalResult(null);
     setSmcResult(null);
+    setCustomIndicatorResults([]);
     setMarketCandles([]);
     setMarketDataResult(null);
     setMultiTimeframeResult(null);
