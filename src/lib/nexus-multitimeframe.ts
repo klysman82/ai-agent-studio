@@ -71,8 +71,8 @@ export function analyzeMultiTimeframe(inputs: MultiTimeframeInput[]): MultiTimef
   }
 
   const rowByTimeframe = new Map(rows.map((row) => [row.timeframe, row]));
-  const macroRows = ["H4", "H1"].map((timeframe) => rowByTimeframe.get(timeframe)?.bias ?? "neutral");
-  const microRows = ["M15", "M5"].map((timeframe) => rowByTimeframe.get(timeframe)?.bias ?? "neutral");
+  const macroRows = (["H4", "H1"] as const).map((timeframe) => rowByTimeframe.get(timeframe)?.bias ?? "neutral");
+  const microRows = (["M15", "M5"] as const).map((timeframe) => rowByTimeframe.get(timeframe)?.bias ?? "neutral");
   const macroBias = missing.some((timeframe) => timeframe === "H4" || timeframe === "H1")
     ? "insufficient" : combineBias(macroRows);
   const microBias = missing.some((timeframe) => timeframe === "M15" || timeframe === "M5")
