@@ -13,6 +13,7 @@
 - Explainability contracts and descriptive pattern statistics. Small samples are not promoted to trusted rules.
 - PostgreSQL full-text knowledge retrieval with per-user isolation, ranked passages and document/page citations, connected to the analyzer and immutable audit snapshots.
 - Public biquote market-data adapter for closed candles (M1/M5/M15/H1/H4/D1), OHLC validation and deterministic technical calculations; provider quality is explicitly unknown.
+- SVG candlestick chart in the analyzer with OHLC bars, swing points, support/resistance and calculated trendline overlays; the TradingView embed remains a separate visual widget.
 
 ## Important current limitations
 
@@ -21,8 +22,8 @@ The current build is a functional research foundation, not a fully autonomous tr
 - Knowledge retrieval is PostgreSQL full-text (lexical) search, scoped to the signed-in user and ready documents. It returns ranked passages with document/page citations and attaches them to analysis snapshots. It is not vector/semantic search and does not generate answers with an LLM.
 - The public market-data adapter uses biquote REST candles for M1, M5, M15, H1, H4 and D1. The provider describes its prices as indicative third-party data, without an SLA or accuracy guarantee. The NEXUS labels data quality as unknown, drops open candles, validates OHLC and requires broker-side confirmation. It must not be treated as an execution price.
 - The deterministic technical engine calculates SMA20, EMA20, RSI14, ATR14, swing points, support/resistance, trendlines and market structure from validated candles. The current analyzer still keeps the final decision at AGUARDAR; it does not generate an autonomous trade signal.
-- The TradingView embed remains a visual chart only. It does not synchronize chart drawings, account state or candle data with the NEXUS engine.
-- Custom indicator import/execution, automated chart drawing (OB/FVG/liquidity/BOS/CHOCH), multi-timeframe confluence automation and a local indicator sandbox are not yet implemented.
+- The TradingView embed remains a separate visual widget; it does not synchronize its candles, drawings or account state with NEXUS. The NEXUS SVG chart uses its own indicative biquote candles and calculated overlays.
+- Custom indicator import/execution, user-editable drawings for OB/FVG/liquidity/BOS/CHOCH, multi-timeframe confluence automation and a local indicator sandbox are not yet implemented. Current support/resistance and trendline overlays are calculated, not manually editable.
 - No LLM interpretation service is connected. No paid API is called by the current retrieval or market-data paths. Do not activate Gemini or another paid service without explicit authorization.
 - The legacy `clever-api` Edge Function was redeployed as version 5 with a fixed disabled response (HTTP 410); it no longer reads `GEMINI_API_KEY` or calls Gemini. The secret may remain stored in Supabase, but this function does not use it.
 - Manual outcome reports remain unverified and excluded from trusted learning. A trusted broker/feed outcome verifier, backtesting, out-of-sample validation, proposal approval UI and rollback controls are still required before learned patterns can affect rules.
