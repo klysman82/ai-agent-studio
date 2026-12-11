@@ -34,7 +34,7 @@ This is a working foundation, not the finished AI analyst:
 - Private bucket `nexus-private-library` exists with a 50 MB limit and the intended file types.
 - `public.rls_auto_enable()` remains attached to its DDL event trigger, but execution is revoked from `PUBLIC`, `anon` and `authenticated`.
 - Supabase security/performance/health advisor query returned no security or performance warnings after the RLS policy and foreign-key index migrations. Informational unused-index notices remain because the new NEXUS tables are empty.
-- Latest PR CI validates all three migrations in isolated PostgreSQL/pgvector, RLS and learning smoke tests, the seven foreign-key support indexes plus the indicator-owner index, ESLint, TypeScript, Vitest and production build.
+- Latest PR CI validates all three migrations in isolated PostgreSQL/pgvector, RLS and learning smoke tests, the seven foreign-key support indexes; the indicator table's owner foreign key is already covered by its unique composite index, ESLint, TypeScript, Vitest and production build.
 - No real NEXUS users or uploaded documents existed at deployment verification time. End-to-end sign-up/login and file upload still require a controlled application test; automated CI validates the isolated database, not a real browser session against production.
 
 ## Safety invariants
