@@ -3,13 +3,22 @@ import { chunkText, extractDocument, sha256Hex } from "./parser.ts";
 
 const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
 const BUCKET = "nexus-private-library";
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
 
 function response(status: number, body: Record<string, unknown>) {
-  return Response.json(body, { status, headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" } });
+  return Response.json(body, { status, headers: corsHeaders });
 }
 
-Deno.serve(async (request) => {
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return response(405, { error: "Método não permitido." });
+
+  const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
+  if (!token) return response(401, { error: "Sessão não informada." });
 
   let documentId = "";
   try {
@@ -28,6 +37,9 @@ Deno.serve(async (request) => {
     console.error("Configuração obrigatória do Supabase ausente.");
     return response(500, { error: "Serviço de processamento não configurado." });
   }
+
+  // A chave privilegiada existe apenas no ambiente servidor. O JWT do usuário
+  // é validado no Auth antes de qualquer consulta ou alteração de dados.
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
@@ -35,6 +47,8 @@ Deno.serve(async (request) => {
   if (authError || !authData.user) return response(401, { error: "Sessão inválida ou expirada." });
   const userId = authData.user.id;
 
+  // Atualização condicional reserva o documento uma única vez e restringe a
+  // operação ao proprietário autenticado.
   const { data: claimed, error: claimError } = await admin
     .from("nexus_knowledge_documents")
     .update({ status: "processing", extraction_error: null })
@@ -66,7 +80,7 @@ Deno.serve(async (request) => {
     const passages = extracted.pageTexts
       ? extracted.pageTexts.flatMap((pageText, pageIndex) =>
           chunkText(pageText).map((passage) => ({ passage, pageNumber: pageIndex + 1 })))
-      : chunkText(extracted.text).map((passage) => ({ passage, pageNumber: null });
+      : chunkText(extracted.text).map((passage) => ({ passage, pageNumber: null }));
     if (!passages.length) throw new Error("Nenhum trecho utilizável foi extraído.");
 
     const { error: clearError } = await admin.from("nexus_knowledge_passages")
@@ -91,10 +105,16 @@ Deno.serve(async (request) => {
       page_count: extracted.pageCount,
       extraction_error: null,
       updated_at: new Date().toISOString(),
-    }).eq("id", claimed.id).eq("user_id", claimed.user_id).eq("status", "processing").select("id").maybeSingle();
+    }).eq("id", claimed.id).eq("user_id", claimed.user_id).eq("status", "processing")
+      .select("id").maybeSingle();
     if (finishError || !finished) throw new Error("Os trechos foram salvos, mas não foi possível concluir o documento.");
 
-    return response(200, { documentId: claimed.id, status: "ready", passages: passages.length, pageCount: extracted.pageCount });
+    return response(200, {
+      documentId: claimed.id,
+      status: "ready",
+      passages: passages.length,
+      pageCount: extracted.pageCount,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Falha inesperada na extração.";
     await admin.from("nexus_knowledge_documents").update({
@@ -104,4 +124,4 @@ Deno.serve(async (request) => {
     }).eq("id", claimed.id).eq("user_id", claimed.user_id).eq("status", "processing");
     return response(422, { documentId: claimed.id, status: "failed", error: message });
   }
-}));
+});
