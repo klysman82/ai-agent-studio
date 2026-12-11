@@ -16,7 +16,7 @@
 
 This is a working foundation, not the finished AI analyst:
 - The three database migrations are applied and verified on the external NEXUS project (`dmgeckkhmrmcnuuovunv`): `nexus_knowledge_audit_learning`, `nexus_rls_policy_performance` and `nexus_foreign_key_indexes`. The repository's `supabase/config.toml` still identifies the separate Lovable Cloud project, so future CLI migration commands must explicitly target the external NEXUS project and must not assume the local config is the target. The repo's `supabase/config.toml` still identifies the separate Lovable Cloud project, so future CLI migration commands must explicitly target the external NEXUS project and must not assume the local config is the target.
-- The new NEXUS modules use a dedicated client and independent email/password authentication against the external Supabase project. This intentionally does not reuse Lovable Cloud sessions.
+- The NEXUS workspace, audit route and knowledge route use a dedicated client and independent email/password authentication against the external Supabase project. The main workspace is gated by this account flow. This intentionally does not reuse Lovable Cloud sessions.
 - The dedicated client defaults to the external NEXUS project and accepts `VITE_NEXUS_SUPABASE_URL` / `VITE_NEXUS_SUPABASE_PUBLISHABLE_KEY` overrides (see `.env.nexus.example`). The embedded key is a public publishable key; never replace it with a secret/service-role key.
 - Uploads are private and metadata is stored, but PDF/DOCX/XLSX extraction, OCR, chunking, embeddings and semantic retrieval still require a secured server-side processing worker.
 - The knowledge upload UI therefore marks documents as queued; it does not pretend that their contents are already searchable.
@@ -35,7 +35,7 @@ This is a working foundation, not the finished AI analyst:
 - `public.rls_auto_enable()` remains attached to its DDL event trigger, but execution is revoked from `PUBLIC`, `anon` and `authenticated`.
 - Supabase security/performance/health advisor query returned no security or performance warnings after the RLS policy and foreign-key index migrations. Informational unused-index notices remain because the new NEXUS tables are empty.
 - Latest PR CI validates all three migrations in isolated PostgreSQL/pgvector, RLS and learning smoke tests, the seven foreign-key support indexes, ESLint, TypeScript, Vitest and production build.
-- No real NEXUS users or uploaded documents existed at deployment verification time. End-to-end sign-up/login and file upload still require a controlled application test.
+- No real NEXUS users or uploaded documents existed at deployment verification time. End-to-end sign-up/login and file upload still require a controlled application test; automated CI validates the isolated database, not a real browser session against production.
 
 ## Safety invariants
 
