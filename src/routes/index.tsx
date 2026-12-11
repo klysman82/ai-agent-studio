@@ -243,6 +243,14 @@ function Index() {
         timeframe: marketCandlesTimeframe,
       },
     ] : []),
+      ...(smcResult ? [{
+        id: "market-smc-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
+        kind: "calculation" as const,
+        label: "Eventos SMC heurísticos",
+        detail: "BOS/CHOCH: " + smcResult.structureBreaks.length + "; varreduras de liquidez: " + smcResult.liquiditySweeps.length + "; FVG: " + smcResult.fairValueGaps.length + "; Order Blocks: " + smcResult.orderBlocks.length + ".",
+        source: "NEXUS SMC Heuristics",
+        timeframe: marketCandlesTimeframe,
+      }] : []),
       ...(multiTimeframeResult ? [{
         id: "market-mtf-" + symbol.toUpperCase(),
         kind: "calculation" as const,
@@ -286,6 +294,7 @@ function Index() {
           ...(marketCandles.length ? ["Candles de fonte externa indicativa, qualidade desconhecida e não verificados pela corretora."] : ["Nenhum candle real foi carregado nesta análise."]),
           ...(technicalResult ? [] : ["Indicadores e estrutura técnica não foram calculados porque nenhum candle foi carregado."]),
           ...(multiTimeframeResult ? multiTimeframeResult.warnings : []),
+          ...(smcResult ? smcResult.warnings : []),
           "Nenhuma entrada ou alvo foi calculado.",
           ...(knowledgeQuestion.trim().length >= 2 && retrievedEvidence.length === 0 ? ["A consulta à biblioteca não retornou trechos utilizáveis ou a busca estava indisponível."] : []),
         ],
@@ -454,7 +463,7 @@ function Index() {
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">RSI 14</span><b className="mt-1 block">{technicalResult.indicators[technicalResult.indicators.length - 1]?.rsi14?.toFixed(2) ?? "—"}</b></div>
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">ATR 14</span><b className="mt-1 block">{technicalResult.indicators[technicalResult.indicators.length - 1]?.atr14?.toFixed(5) ?? "—"}</b></div>
                   </div>}
-                  {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} />}
+                  {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} smc={smcResult} />}
                   <p className="text-[11px] text-muted-foreground">Market data by <a href="https://biquote.io" target="_blank" rel="noreferrer" className="underline">biquote</a> · volume não disponível pode aparecer como ausente.</p>
                 </section>
                 <div className="nexus-subheading"><span>Direção em avaliação</span><small>Não representa recomendação</small></div>
