@@ -38,16 +38,6 @@ begin
     v_analysis_id, auth.uid(), 'EURUSD:H4:MANUAL', '{"source":"smoke_test"}', 'observed'
   );
 
-  -- Seed a ready passage as the trusted worker, then test owner-scoped retrieval.
-  set local role service_role;
-  update public.nexus_knowledge_documents set status = 'ready' where id = v_document_id;
-  insert into public.nexus_knowledge_passages (document_id, user_id, passage_text, page_number)
-  values (v_document_id, auth.uid(), 'Smart Money Concepts: CHOCH confirms a change in character after a structural break.', 7);
-  set local role authenticated;
-  if not exists (select 1 from public.nexus_search_knowledge('CHOCH structural break', 5) where document_id = v_document_id and page_number = 7) then
-    raise exception 'Knowledge search failed to retrieve the owner passage with page citation';
-  end if;
-
   -- A manual report must never be copied into the trusted learning outcome.
   insert into public.nexus_analysis_outcomes (
     analysis_id, user_id, review_horizon, outcome
@@ -141,6 +131,37 @@ begin
 end;
 $$;
 
+reset role;
+
+-- Seed a processed passage as the trusted worker and verify owner-only full-text retrieval.
+set role service_role;
+update public.nexus_knowledge_documents set status = 'ready'
+where user_id = '11111111-1111-4111-8111-111111111111' and original_name = 'manual.pdf';
+insert into public.nexus_knowledge_passages (document_id, user_id, passage_text, page_number)
+select id, user_id, 'Smart Money Concepts: CHOCH confirms a change in character after a structural break.', 7
+from public.nexus_knowledge_documents
+where user_id = '11111111-1111-4111-8111-111111111111' and original_name = 'manual.pdf';
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+do $
+begin
+  if not exists (
+    select 1 from public.nexus_search_knowledge('CHOCH structural break', 5)
+    where page_number = 7 and original_name = 'manual.pdf'
+  ) then
+    raise exception 'Knowledge search failed to retrieve owner passage and page citation';
+  end if;
+end;
+$;
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
+do $
+begin
+  if exists (select 1 from public.nexus_search_knowledge('CHOCH structural break', 5)) then
+    raise exception 'Cross-user knowledge search isolation failed';
+  end if;
+end;
+$;
 reset role;
 
 -- The pre-existing DDL event trigger must still work, but not be exposed as an RPC.
