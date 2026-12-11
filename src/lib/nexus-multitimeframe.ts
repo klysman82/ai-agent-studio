@@ -48,7 +48,7 @@ function combineBias(values: MultiTimeframeRow["bias"][]): MultiTimeframeBias {
  * It deliberately never creates a BUY/SELL signal; data quality and broker validation remain external.
  */
 export function analyzeMultiTimeframe(inputs: MultiTimeframeInput[]): MultiTimeframeAnalysis {
-  const byTimeframe = new Map(inputs.map((input) => [input.timeframe, input]));
+  const byTimeframe = new Map<MarketTimeframe, MultiTimeframeInput>(inputs.map((input) => [input.timeframe, input] as const));
   const rows = REQUIRED_TIMEFRAMES.flatMap((timeframe) => {
     const input = byTimeframe.get(timeframe);
     if (!input) return [];
@@ -70,7 +70,7 @@ export function analyzeMultiTimeframe(inputs: MultiTimeframeInput[]): MultiTimef
     if (row.bias === "neutral") warnings.push(row.timeframe + ": estrutura em faixa/transição ou dados insuficientes.");
   }
 
-  const rowByTimeframe = new Map(rows.map((row) => [row.timeframe, row]));
+  const rowByTimeframe = new Map<MarketTimeframe, MultiTimeframeRow>(rows.map((row) => [row.timeframe, row] as const));
   const macroRows = (["H4", "H1"] as const).map((timeframe) => rowByTimeframe.get(timeframe)?.bias ?? "neutral");
   const microRows = (["M15", "M5"] as const).map((timeframe) => rowByTimeframe.get(timeframe)?.bias ?? "neutral");
   const macroBias = missing.some((timeframe) => timeframe === "H4" || timeframe === "H1")
