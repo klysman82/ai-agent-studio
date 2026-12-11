@@ -11,6 +11,8 @@
 - Indicator registry and chart annotation persistence schemas.
 - Analysis audit route at /audit for reviewing saved analyses and attaching later outcomes.
 - Explainability contracts and descriptive pattern statistics. Small samples are not promoted to trusted rules.
+- PostgreSQL full-text knowledge retrieval with per-user isolation, ranked passages and document/page citations, connected to the analyzer and immutable audit snapshots.
+- Public biquote market-data adapter for closed candles (M1/M5/M15/H1/H4/D1), OHLC validation and deterministic technical calculations; provider quality is explicitly unknown.
 
 ## Important current limitations
 
