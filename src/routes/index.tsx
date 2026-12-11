@@ -195,7 +195,7 @@ function Index() {
       ...(technicalResult && marketCandles.length > 0 ? [
       {
         id: "market-feed-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
-        kind: "market_fact",
+        kind: "market_fact" as const,
         label: "Candles fechados recebidos do feed indicativo",
         detail: marketCandles.length + " candles OHLC validados; fonte biquote; qualidade desconhecida e preços não garantidos pela corretora.",
         source: "biquote · https://biquote.io",
@@ -204,7 +204,7 @@ function Index() {
       },
       {
         id: "market-structure-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
-        kind: "calculation",
+        kind: "calculation" as const,
         label: "Estrutura técnica calculada",
         detail: technicalResult.marketStructure,
         source: "NEXUS Technical Engine",
