@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { evaluateConfluences } from "@/lib/nexus-analysis";
-import { createAnalysisSnapshot, recordPatternObservation, searchKnowledgePassages, type KnowledgeSearchResult } from "@/lib/nexus-library";
+import { createAnalysisSnapshot, listCustomIndicators, recordPatternObservation, searchKnowledgePassages, type KnowledgeSearchResult } from "@/lib/nexus-library";
 import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
 import { TradingViewChart } from "@/components/nexus/TradingViewChart";
 import { calculatePositionSize } from "@/lib/nexus-risk";
@@ -11,6 +11,7 @@ import { analyzeTechnicalMarket, type TechnicalAnalysis } from "@/lib/nexus-tech
 import { NexusCandlestickChart } from "@/components/nexus/NexusCandlestickChart";
 import { analyzeMultiTimeframe, type MultiTimeframeAnalysis } from "@/lib/nexus-multitimeframe";
 import { analyzeSmartMoneyConcepts, type SMCAnalysis } from "@/lib/nexus-smc";
+import { summarizeCustomIndicator, type CustomIndicatorResult } from "@/lib/nexus-indicators";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, Check, ClipboardList,
@@ -80,6 +81,7 @@ function Index() {
   const [marketCandlesTimeframe, setMarketCandlesTimeframe] = useState<MarketTimeframe>("H4");
   const [technicalResult, setTechnicalResult] = useState<TechnicalAnalysis | null>(null);
   const [smcResult, setSmcResult] = useState<SMCAnalysis | null>(null);
+  const [customIndicatorResults, setCustomIndicatorResults] = useState<CustomIndicatorResult[]>([]);
   const [multiTimeframeResult, setMultiTimeframeResult] = useState<MultiTimeframeAnalysis | null>(null);
   const [multiTimeframeSnapshots, setMultiTimeframeSnapshots] = useState<MarketDataSnapshot[]>([]);
   const [balance, setBalance] = useState("");
@@ -104,6 +106,7 @@ function Index() {
     setMarketDataMessage("Buscando candles fechados...");
     setTechnicalResult(null);
     setSmcResult(null);
+    setCustomIndicatorResults([]);
     setMarketCandles([]);
     setMarketDataResult(null);
     setMultiTimeframeResult(null);
@@ -116,6 +119,8 @@ function Index() {
       });
       const analysis = analyzeTechnicalMarket(result.data);
       const smc = analyzeSmartMoneyConcepts(result.data);
+      const savedIndicators = await listCustomIndicators().catch(() => []);
+      setCustomIndicatorResults(savedIndicators.map((indicator) => summarizeCustomIndicator(indicator.name, indicator.manifest, result.data)));
       setMarketCandles(result.data);
       setMarketCandlesTimeframe(timeframe as MarketTimeframe);
       setMarketDataResult(result);
@@ -125,6 +130,7 @@ function Index() {
     } catch (error) {
       setMarketDataResult(null);
       setSmcResult(null);
+      setCustomIndicatorResults([]);
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar os candles.");
     } finally {
       setMarketDataBusy(false);
@@ -136,6 +142,8 @@ function Index() {
     setMarketDataBusy(true);
     setMarketDataMessage("Buscando candles de H4, H1, M15 e M5...");
     setTechnicalResult(null);
+    setSmcResult(null);
+    setCustomIndicatorResults([]);
     setMarketCandles([]);
     setMarketDataResult(null);
     setMultiTimeframeResult(null);
@@ -153,6 +161,8 @@ function Index() {
       }));
       const combined = analyzeMultiTimeframe(analyses);
       const h4Smc = analyzeSmartMoneyConcepts(results[0]!.data);
+      const savedIndicators = await listCustomIndicators().catch(() => []);
+      setCustomIndicatorResults(savedIndicators.map((indicator) => summarizeCustomIndicator(indicator.name, indicator.manifest, results[0]!.data)));
       const snapshots: MarketDataSnapshot[] = results.map((result, index) => ({
         symbol,
         timeframe: frames[index]!,
@@ -176,6 +186,7 @@ function Index() {
       setMultiTimeframeResult(null);
       setMultiTimeframeSnapshots([]);
       setSmcResult(null);
+      setCustomIndicatorResults([]);
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar todos os períodos.");
     } finally {
       setMarketDataBusy(false);
@@ -243,6 +254,14 @@ function Index() {
         timeframe: marketCandlesTimeframe,
       },
     ] : []),
+      ...(customIndicatorResults.length ? [{
+        id: "custom-indicators-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
+        kind: "calculation" as const,
+        label: "Indicadores personalizados do usuário",
+        detail: customIndicatorResults.map((indicator) => indicator.name + " [" + indicator.expression + "]: " + (indicator.latestValue === null ? "indisponível" : indicator.latestValue)).join("; "),
+        source: "NEXUS Custom Indicator Engine",
+        timeframe: marketCandlesTimeframe,
+      }] : []),
       ...(smcResult ? [{
         id: "market-smc-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
         kind: "calculation" as const,
@@ -348,6 +367,7 @@ function Index() {
           <button className={tab === "risk" ? "active" : ""} onClick={() => openTab("risk")}><Wallet size={18} /> Gestão de risco</button>
           <a href="/knowledge" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"><BookOpen size={18} /> Biblioteca de conhecimento</a>
           <a href="/audit" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"><ClipboardList size={18} /> Auditoria e aprendizado</a>
+          <a href="/indicators" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"><SlidersHorizontal size={18} /> Indicadores personalizados</a>
         </nav>
         <div className="nexus-sidebar-divider" />
         <div className="nexus-workspace-label">METODOLOGIA</div>
@@ -437,8 +457,8 @@ function Index() {
               <section className="nexus-panel analyzer-panel">
                 <div className="panel-heading"><div><h3>Configuração da análise</h3><p>Preencha os dados observados no gráfico. O sistema não presume informações ausentes.</p></div><span className="panel-step">01 — INPUT</span></div>
                 <div className="analyzer-fields">
-                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); }} placeholder="Ex.: EURUSD" />
-                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
+                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); setCustomIndicatorResults([]); }} placeholder="Ex.: EURUSD" />
+                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); setCustomIndicatorResults([]); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
                 </div>
                 <section className="mt-4 space-y-3 rounded-xl border border-border bg-background/50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -470,6 +490,13 @@ function Index() {
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">Order Blocks</span><b className="mt-1 block">{smcResult.orderBlocks.length}</b></div>
                   </div>}
                   {smcResult && <div className="space-y-1 text-[11px] text-muted-foreground">{smcResult.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div>}
+                  {customIndicatorResults.length > 0 && <section className="rounded-lg border border-border p-3">
+                    <h3 className="text-sm font-semibold">Indicadores personalizados · {marketCandlesTimeframe}</h3>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">{customIndicatorResults.map((indicator) => <div key={indicator.name} className="flex items-center justify-between rounded-md bg-background p-2 text-xs">
+                      <span><b>{indicator.name}</b><span className="ml-2 text-muted-foreground">{indicator.expression}</span></span>
+                      <b className="tabular-nums">{indicator.latestValue === null ? "—" : indicator.latestValue.toFixed(5)}</b>
+                    </div>)}</div>
+                  </section>}
                   {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} smc={smcResult} />}
                   <p className="text-[11px] text-muted-foreground">Market data by <a href="https://biquote.io" target="_blank" rel="noreferrer" className="underline">biquote</a> · volume não disponível pode aparecer como ausente.</p>
                 </section>

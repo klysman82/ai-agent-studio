@@ -2,6 +2,7 @@ import { nexusSupabase } from "@/integrations/supabase/nexusClient";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AuditableAnalysis, Outcome } from "@/lib/nexus-learning";
 import { buildMarketEvidenceSnapshot, summarizePattern, type PatternSample } from "@/lib/nexus-learning";
+import { indicatorSourceCode, validateCustomIndicatorDefinition, type CustomIndicatorDefinition, type CustomIndicatorRecord } from "@/lib/nexus-indicators";
 
 const db = nexusSupabase as unknown as SupabaseClient;
 const BUCKET = "nexus-private-library";
@@ -215,4 +216,67 @@ export async function searchKnowledgePassages(query: string, limit = 5): Promise
   });
   if (error) throw error;
   return (data ?? []) as KnowledgeSearchResult[];
+}
+
+
+export async function listCustomIndicators(): Promise<CustomIndicatorRecord[]> {
+  const { data: userData, error: userError } = await nexusSupabase.auth.getUser();
+  if (userError) throw userError;
+  if (!userData.user) throw new Error("Entre na sua conta NEXUS para consultar seus indicadores.");
+  const { data, error } = await db
+    .from("nexus_indicators")
+    .select("id,name,version,source_code,manifest,validation_status,created_at")
+    .eq("user_id", userData.user.id)
+    .eq("validation_status", "validated")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row) => ({
+    ...row,
+    manifest: validateCustomIndicatorDefinition(row.manifest),
+    validation_status: "validated" as const,
+  })) as CustomIndicatorRecord[];
+}
+
+export async function createCustomIndicator(
+  name: string,
+  definition: CustomIndicatorDefinition,
+): Promise<CustomIndicatorRecord> {
+  const normalizedName = name.trim();
+  if (!normalizedName || normalizedName.length > 60) {
+    throw new Error("O nome do indicador deve ter entre 1 e 60 caracteres.");
+  }
+  const manifest = validateCustomIndicatorDefinition(definition);
+  const { data: userData, error: userError } = await nexusSupabase.auth.getUser();
+  if (userError) throw userError;
+  if (!userData.user) throw new Error("Entre na sua conta NEXUS para salvar indicadores.");
+  const { data, error } = await db
+    .from("nexus_indicators")
+    .insert({
+      user_id: userData.user.id,
+      name: normalizedName,
+      version: "1.0.0",
+      source_code: indicatorSourceCode(manifest),
+      manifest,
+      validation_status: "validated",
+    })
+    .select("id,name,version,source_code,manifest,validation_status,created_at")
+    .single();
+  if (error) throw error;
+  return {
+    ...data,
+    manifest: validateCustomIndicatorDefinition(data.manifest),
+    validation_status: "validated",
+  } as CustomIndicatorRecord;
+}
+
+export async function deleteCustomIndicator(indicatorId: string): Promise<void> {
+  const { data: userData, error: userError } = await nexusSupabase.auth.getUser();
+  if (userError) throw userError;
+  if (!userData.user) throw new Error("Entre na sua conta NEXUS para remover indicadores.");
+  const { error } = await db
+    .from("nexus_indicators")
+    .delete()
+    .eq("id", indicatorId)
+    .eq("user_id", userData.user.id);
+  if (error) throw error;
 }
