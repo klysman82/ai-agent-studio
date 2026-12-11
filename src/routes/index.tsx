@@ -4,6 +4,7 @@ import { createAnalysisSnapshot, recordPatternObservation, searchKnowledgePassag
 import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
 import { TradingViewChart } from "@/components/nexus/TradingViewChart";
 import { calculatePositionSize } from "@/lib/nexus-risk";
+import type { EvidenceItem } from "@/lib/nexus-learning";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, Check, ClipboardList,
@@ -101,15 +102,17 @@ function Index() {
       setKnowledgeEvidence([]);
       setKnowledgeSearchMessage("Digite pelo menos dois caracteres para consultar a biblioteca.");
     }
-    const evidence = (Object.keys(criteriaLabels) as Criteria[])
-      .filter((key) => checked[key])
-      .map((key) => ({
-        id: key,
-        kind: "user_input" as const,
-        label: criteriaLabels[key],
-        detail: "Critério marcado manualmente pelo usuário; não foi confirmado automaticamente por dados de mercado.",
-        timeframe,
-      })).concat(retrievedEvidence.map((item) => ({
+    const evidence: EvidenceItem[] = [
+      ...(Object.keys(criteriaLabels) as Criteria[])
+        .filter((key) => checked[key])
+        .map((key) => ({
+          id: key,
+          kind: "user_input" as const,
+          label: criteriaLabels[key],
+          detail: "Critério marcado manualmente pelo usuário; não foi confirmado automaticamente por dados de mercado.",
+          timeframe,
+        })),
+      ...retrievedEvidence.map((item) => ({
         id: item.passage_id,
         kind: "retrieved_reference" as const,
         label: item.document_title,
@@ -117,7 +120,8 @@ function Index() {
         source: item.original_name,
         page: item.page_number ?? undefined,
         timeframe,
-      })));
+      })),
+    ];
     try {
       const savedAnalysis = await createAnalysisSnapshot({
         symbol,
