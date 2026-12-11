@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canProposeValidation, summarizePattern, type PatternSample } from "./nexus-learning";
+import { buildMarketEvidenceSnapshot, canProposeValidation, summarizePattern, type PatternSample } from "./nexus-learning";
 
 describe("NEXUS pattern learning", () => {
   it("keeps small samples as observations", () => {
@@ -59,5 +59,38 @@ describe("NEXUS pattern learning", () => {
     expect(canProposeValidation(result, 0)).toBe(false);
     expect(canProposeValidation(result, -1)).toBe(false);
     expect(canProposeValidation(result, 1.5)).toBe(false);
+  });
+});
+
+
+describe("NEXUS market evidence snapshots", () => {
+  it("preserves the exact provider metadata and OHLC candles for reproducibility", () => {
+    const candles = [
+      { time: 1_700_000_000_000, open: 1.1, high: 1.2, low: 1.0, close: 1.15, volume: null },
+      { time: 1_700_000_060_000, open: 1.15, high: 1.25, low: 1.1, close: 1.2, volume: null },
+    ];
+    const snapshot = {
+      symbol: "EURUSD",
+      timeframe: "H1",
+      providerId: "biquote-indicative",
+      providerName: "biquote (feed indicativo de terceiros)",
+      quality: "unknown" as const,
+      fetchedAt: 1_700_000_100_000,
+      dataTimestamp: candles[1]!.time,
+      warnings: ["Fonte indicativa; confirme com a corretora."],
+      candles,
+    };
+    const evidence = buildMarketEvidenceSnapshot({
+      evidence: [{ id: "feed", kind: "market_fact", label: "Feed", detail: "2 candles", source: "biquote" }],
+      marketDataSnapshot: snapshot,
+    });
+    expect(evidence.reportType).toBe("auditable");
+    expect(evidence.marketDataSnapshot).toEqual(snapshot);
+    expect(evidence.marketDataSnapshot?.candles).toHaveLength(2);
+  });
+
+  it("marks missing market data explicitly instead of inventing a snapshot", () => {
+    const evidence = buildMarketEvidenceSnapshot({ evidence: [] });
+    expect(evidence.marketDataSnapshot).toBeNull();
   });
 });
