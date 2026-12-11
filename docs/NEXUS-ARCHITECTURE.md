@@ -15,6 +15,7 @@ A modular research and decision-support workspace for financial markets, initial
 - Deterministic H4/H1/M15/M5 analysis compares macro and micro structure bias, records all four series and always keeps the decision at AGUARDAR.
 - SMC heuristics identify BOS/CHOCH, liquidity sweeps, FVG and Order Blocks from OHLC candles and render those zones/events as chart overlays. Zone status is derived from subsequent candles.
 - Private custom-indicator definitions are stored under RLS and evaluated only through a typed allowlist (SMA/EMA/RSI/ATR); source_code is a canonical description, never eval-executed.
+- Manual chart annotations (horizontal line, price zone, trendline) are stored in the RLS-protected annotation table, scoped to the owner, symbol and timeframe, and rendered over the chart.
 - Private PostgreSQL full-text knowledge retrieval with per-user isolation and document/page citations.
 - No fabricated prices, candles, volume, indicators, news, alerts, entries, stops, or targets.
 - No broker credentials, order routing, or automatic execution.

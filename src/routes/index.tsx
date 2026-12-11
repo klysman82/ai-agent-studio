@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { evaluateConfluences } from "@/lib/nexus-analysis";
-import { createAnalysisSnapshot, listCustomIndicators, recordPatternObservation, searchKnowledgePassages, type KnowledgeSearchResult } from "@/lib/nexus-library";
+import { createAnalysisSnapshot, createChartAnnotation, deleteChartAnnotation, listChartAnnotations, listCustomIndicators, recordPatternObservation, searchKnowledgePassages, type KnowledgeSearchResult } from "@/lib/nexus-library";
 import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
 import { TradingViewChart } from "@/components/nexus/TradingViewChart";
 import { calculatePositionSize } from "@/lib/nexus-risk";
@@ -12,6 +12,7 @@ import { NexusCandlestickChart } from "@/components/nexus/NexusCandlestickChart"
 import { analyzeMultiTimeframe, type MultiTimeframeAnalysis } from "@/lib/nexus-multitimeframe";
 import { analyzeSmartMoneyConcepts, type SMCAnalysis } from "@/lib/nexus-smc";
 import { summarizeCustomIndicator, type CustomIndicatorResult } from "@/lib/nexus-indicators";
+import type { ChartAnnotation, ChartAnnotationRecord } from "@/lib/nexus-annotations";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, Check, ClipboardList,
@@ -82,6 +83,16 @@ function Index() {
   const [technicalResult, setTechnicalResult] = useState<TechnicalAnalysis | null>(null);
   const [smcResult, setSmcResult] = useState<SMCAnalysis | null>(null);
   const [customIndicatorResults, setCustomIndicatorResults] = useState<CustomIndicatorResult[]>([]);
+  const [chartAnnotations, setChartAnnotations] = useState<ChartAnnotationRecord[]>([]);
+  const [annotationType, setAnnotationType] = useState<"horizontal_line" | "price_zone" | "trendline">("horizontal_line");
+  const [annotationLabel, setAnnotationLabel] = useState("");
+  const [annotationPrice, setAnnotationPrice] = useState("");
+  const [annotationLow, setAnnotationLow] = useState("");
+  const [annotationHigh, setAnnotationHigh] = useState("");
+  const [annotationStartPrice, setAnnotationStartPrice] = useState("");
+  const [annotationEndPrice, setAnnotationEndPrice] = useState("");
+  const [annotationBusy, setAnnotationBusy] = useState(false);
+  const [annotationMessage, setAnnotationMessage] = useState("");
   const [multiTimeframeResult, setMultiTimeframeResult] = useState<MultiTimeframeAnalysis | null>(null);
   const [multiTimeframeSnapshots, setMultiTimeframeSnapshots] = useState<MarketDataSnapshot[]>([]);
   const [balance, setBalance] = useState("");
@@ -109,6 +120,7 @@ function Index() {
     setCustomIndicatorResults([]);
     setMarketCandles([]);
     setMarketDataResult(null);
+    setChartAnnotations([]);
     setMultiTimeframeResult(null);
     setMultiTimeframeSnapshots([]);
     try {
@@ -124,11 +136,13 @@ function Index() {
       setMarketCandles(result.data);
       setMarketCandlesTimeframe(timeframe as MarketTimeframe);
       setMarketDataResult(result);
+      setChartAnnotations(await listChartAnnotations(symbol, timeframe).catch(() => []));
       setTechnicalResult(analysis);
       setSmcResult(smc);
       setMarketDataMessage(result.data.length + " candles fechados recebidos de " + result.providerName + ". Qualidade: não verificada.");
     } catch (error) {
       setMarketDataResult(null);
+      setChartAnnotations([]);
       setSmcResult(null);
       setCustomIndicatorResults([]);
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar os candles.");
@@ -146,6 +160,7 @@ function Index() {
     setCustomIndicatorResults([]);
     setMarketCandles([]);
     setMarketDataResult(null);
+    setChartAnnotations([]);
     setMultiTimeframeResult(null);
     setMultiTimeframeSnapshots([]);
     try {
@@ -181,6 +196,7 @@ function Index() {
       setTechnicalResult(analyses[0]!.analysis);
       setSmcResult(h4Smc);
       setMarketDataResult(results[0]!);
+      setChartAnnotations(await listChartAnnotations(symbol, "H4").catch(() => []));
       setMarketDataMessage("Quatro períodos carregados. A fonte continua indicativa e não verificada pela corretora.");
     } catch (error) {
       setMultiTimeframeResult(null);
@@ -190,6 +206,57 @@ function Index() {
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar todos os períodos.");
     } finally {
       setMarketDataBusy(false);
+    }
+  };
+
+  const handleSaveAnnotation = async () => {
+    if (!marketCandles.length) {
+      setAnnotationMessage("Carregue candles antes de salvar uma anotação.");
+      return;
+    }
+    setAnnotationBusy(true);
+    setAnnotationMessage("");
+    try {
+      let annotation: ChartAnnotation;
+      if (annotationType === "horizontal_line") {
+        annotation = { type: "horizontal_line", price: Number(annotationPrice), label: annotationLabel };
+      } else if (annotationType === "price_zone") {
+        annotation = { type: "price_zone", low: Number(annotationLow), high: Number(annotationHigh), label: annotationLabel };
+      } else {
+        annotation = {
+          type: "trendline",
+          start: { time: marketCandles[0]!.time, price: Number(annotationStartPrice) },
+          end: { time: marketCandles[marketCandles.length - 1]!.time, price: Number(annotationEndPrice) },
+          label: annotationLabel,
+        };
+      }
+      const saved = await createChartAnnotation(symbol, marketCandlesTimeframe, annotation);
+      setChartAnnotations((current) => [...current, saved]);
+      setAnnotationLabel("");
+      setAnnotationPrice("");
+      setAnnotationLow("");
+      setAnnotationHigh("");
+      setAnnotationStartPrice("");
+      setAnnotationEndPrice("");
+      setAnnotationMessage("Anotação privada salva no gráfico.");
+    } catch (error) {
+      setAnnotationMessage(error instanceof Error ? error.message : "Não foi possível salvar a anotação.");
+    } finally {
+      setAnnotationBusy(false);
+    }
+  };
+
+  const handleDeleteAnnotation = async (annotationId: string) => {
+    setAnnotationBusy(true);
+    setAnnotationMessage("");
+    try {
+      await deleteChartAnnotation(annotationId);
+      setChartAnnotations((current) => current.filter((item) => item.id !== annotationId));
+      setAnnotationMessage("Anotação removida.");
+    } catch (error) {
+      setAnnotationMessage(error instanceof Error ? error.message : "Não foi possível remover a anotação.");
+    } finally {
+      setAnnotationBusy(false);
     }
   };
 
@@ -457,8 +524,8 @@ function Index() {
               <section className="nexus-panel analyzer-panel">
                 <div className="panel-heading"><div><h3>Configuração da análise</h3><p>Preencha os dados observados no gráfico. O sistema não presume informações ausentes.</p></div><span className="panel-step">01 — INPUT</span></div>
                 <div className="analyzer-fields">
-                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); setCustomIndicatorResults([]); }} placeholder="Ex.: EURUSD" />
-                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); setCustomIndicatorResults([]); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
+                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); setCustomIndicatorResults([]); setChartAnnotations([]); }} placeholder="Ex.: EURUSD" />
+                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); setCustomIndicatorResults([]); setChartAnnotations([]); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
                 </div>
                 <section className="mt-4 space-y-3 rounded-xl border border-border bg-background/50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -497,7 +564,39 @@ function Index() {
                       <b className="tabular-nums">{indicator.latestValue === null ? "—" : indicator.latestValue.toFixed(5)}</b>
                     </div>)}</div>
                   </section>}
-                  {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} smc={smcResult} />}
+                  {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} smc={smcResult} annotations={chartAnnotations} />}
+                  {marketCandles.length > 0 && <section className="space-y-3 rounded-lg border border-border p-3">
+                    <div><h3 className="text-sm font-semibold">Anotações manuais do gráfico</h3><p className="text-xs text-muted-foreground">Salve linhas horizontais, zonas de preço ou uma linha de tendência entre o primeiro e o último candle carregado. As anotações ficam privadas na sua conta.</p></div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="grid gap-1 text-xs">Tipo de anotação
+                        <select value={annotationType} onChange={(event) => setAnnotationType(event.target.value as "horizontal_line" | "price_zone" | "trendline")} className="rounded-md border border-border bg-background px-3 py-2 text-sm">
+                          <option value="horizontal_line">Linha horizontal</option>
+                          <option value="price_zone">Zona de preço</option>
+                          <option value="trendline">Linha de tendência</option>
+                        </select>
+                      </label>
+                      <label className="grid gap-1 text-xs">Rótulo
+                        <input value={annotationLabel} onChange={(event) => setAnnotationLabel(event.target.value)} maxLength={60} placeholder="Ex.: suporte principal" className="rounded-md border border-border bg-background px-3 py-2 text-sm"/>
+                      </label>
+                      {annotationType === "horizontal_line" && <label className="grid gap-1 text-xs">Preço
+                        <input type="number" step="any" value={annotationPrice} onChange={(event) => setAnnotationPrice(event.target.value)} placeholder="Ex.: 1.08500" className="rounded-md border border-border bg-background px-3 py-2 text-sm"/>
+                      </label>}
+                      {annotationType === "price_zone" && <div className="grid grid-cols-2 gap-2">
+                        <label className="grid gap-1 text-xs">Limite inferior<input type="number" step="any" value={annotationLow} onChange={(event) => setAnnotationLow(event.target.value)} className="rounded-md border border-border bg-background px-3 py-2 text-sm"/></label>
+                        <label className="grid gap-1 text-xs">Limite superior<input type="number" step="any" value={annotationHigh} onChange={(event) => setAnnotationHigh(event.target.value)} className="rounded-md border border-border bg-background px-3 py-2 text-sm"/></label>
+                      </div>}
+                      {annotationType === "trendline" && <div className="grid grid-cols-2 gap-2">
+                        <label className="grid gap-1 text-xs">Preço inicial<input type="number" step="any" value={annotationStartPrice} onChange={(event) => setAnnotationStartPrice(event.target.value)} className="rounded-md border border-border bg-background px-3 py-2 text-sm"/></label>
+                        <label className="grid gap-1 text-xs">Preço final<input type="number" step="any" value={annotationEndPrice} onChange={(event) => setAnnotationEndPrice(event.target.value)} className="rounded-md border border-border bg-background px-3 py-2 text-sm"/></label>
+                      </div>}
+                    </div>
+                    <button type="button" disabled={annotationBusy} onClick={() => void handleSaveAnnotation()} className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{annotationBusy ? "Salvando..." : "Salvar anotação no gráfico"}</button>
+                    {annotationMessage && <p role="status" className="text-xs text-muted-foreground">{annotationMessage}</p>}
+                    <ul className="divide-y divide-border">{chartAnnotations.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
+                      <span>{item.annotation.label || "Anotação"} · {item.annotation.type === "horizontal_line" ? "linha em " + item.annotation.price : item.annotation.type === "price_zone" ? "zona " + item.annotation.low + "–" + item.annotation.high : "tendência " + item.annotation.start.price + " → " + item.annotation.end.price}</span>
+                      <button type="button" disabled={annotationBusy} onClick={() => void handleDeleteAnnotation(item.id)} className="rounded-md border border-border px-2 py-1 disabled:opacity-50">Remover</button>
+                    </li>)}</ul>
+                  </section>}
                   <p className="text-[11px] text-muted-foreground">Market data by <a href="https://biquote.io" target="_blank" rel="noreferrer" className="underline">biquote</a> · volume não disponível pode aparecer como ausente.</p>
                 </section>
                 <div className="nexus-subheading"><span>Direção em avaliação</span><small>Não representa recomendação</small></div>

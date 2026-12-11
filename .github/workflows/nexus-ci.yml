@@ -172,6 +172,8 @@ jobs:
           src/components/nexus/NexusCandlestickChart.test.tsx
           src/lib/nexus-indicators.ts
           src/lib/nexus-indicators.test.ts
+          src/lib/nexus-annotations.ts
+          src/lib/nexus-annotations.test.ts
           src/routes/indicators.tsx
           src/routes/index.tsx
           src/routes/audit.tsx

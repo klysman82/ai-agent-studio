@@ -18,6 +18,7 @@
 - Deterministic H4/H1/M15/M5 alignment summarizes macro/micro market-structure bias and archives all four candle series; it never converts alignment into an automatic BUY/SELL decision.
 - Deterministic SMC heuristics identify BOS/CHOCH, buy-side/sell-side liquidity sweeps, Fair Value Gaps and Order Blocks; the chart overlays these events and classifies zones as active, mitigated, filled or invalidated.
 - Private custom-indicator library supports validated SMA, EMA, RSI and ATR definitions with user-selected periods; calculations use a fixed allowlist and never execute user-supplied scripts.
+- Manual chart annotations support horizontal levels, price zones and trendlines; they are saved per authenticated user, symbol and timeframe under RLS and rendered over the NEXUS chart.
 
 ## Important current limitations
 
