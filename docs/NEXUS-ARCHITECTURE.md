@@ -8,8 +8,10 @@ A modular research and decision-support workspace for financial markets, initial
 - Manual technical-confluence checklist.
 - Transparent first-pass rules engine in `src/lib/nexus-analysis.ts`.
 - Risk/position-size estimator based on user-entered account balance, risk percentage, stop distance, and pip value.
-- Explicit empty states where no market-data provider or AI model is connected.
-- No fabricated prices, candles, indicators, news, alerts, entries, stops, or targets.
+- Optional public biquote candle adapter for M1/M5/M15/H1/H4/D1; source quality is explicitly unknown and prices are indicative, not broker-guaranteed.
+- Deterministic SMA20, EMA20, RSI14, ATR14, swing, support/resistance, trendline and structure calculations on validated closed candles.
+- Private PostgreSQL full-text knowledge retrieval with per-user isolation and document/page citations.
+- No fabricated prices, candles, volume, indicators, news, alerts, entries, stops, or targets.
 - No broker credentials, order routing, or automatic execution.
 
 ## Analysis hierarchy
@@ -37,7 +39,10 @@ Provider-neutral contracts and deterministic validation are implemented in `src/
 - Treat live, delayed, cached, simulated and unknown data as distinct states.
 - Reject stale or malformed evidence rather than silently repairing it.
 
-No live provider adapter is configured yet. The contracts are not a live feed and do not create market data.
+The current optional adapter is biquote REST. It provides indicative third-party candles without an SLA or accuracy guarantee. NEXUS labels the source quality unknown, discards the open candle, validates OHLC and records source/timestamp evidence. Always compare with the intended broker before using the data. The adapter is not an execution feed.
+
+## Knowledge retrieval
+The private knowledge worker extracts supported text documents and stores chunks with page references. The analyzer can retrieve top-ranked passages with PostgreSQL full-text search and attach those passages to immutable analysis snapshots. This is lexical retrieval, not vector search or LLM-generated answers. Scanned PDFs/images still require OCR, which is not enabled.
 
 ## Module boundaries and integration
 NEXUS modules communicate through explicit, typed, versioned contracts. Each module owns its domain logic; consumers depend on public contracts rather than internal implementation details. A fault should be fixed at its source and must not trigger unrelated changes across the application.
@@ -47,12 +52,13 @@ The shared contract definitions and registry compatibility checks are in `src/li
 These contracts are an architectural foundation, not proof that every module already uses them. Runtime isolation, health monitoring, queues and circuit breakers remain future implementation work until built and tested.
 
 ## Next engineering stages
-1. Select and configure a market-data provider; implement symbol mapping, rate-limit handling and timestamp verification.
-2. Add candle storage/normalization and indicator calculations with deterministic tests.
-3. Build the chart layer with user-adjustable annotations (structure, liquidity, OB, FVG, support/resistance).
-4. Add an AI interpretation layer grounded in retrieved candles and computed evidence; model/API key supplied securely by the owner.
-5. Add an alert engine with user-configured watchlists, cooldowns and delivery channels.
-6. Add optional TradingView/broker integrations, starting read-only and demo-first. Any order execution must be a separate, explicitly authorized phase with safeguards.
+1. Validate the indicative feed against the actual broker and add an independently sourced fallback where permitted.
+2. Add persistent candle caching and automated multi-timeframe aggregation with gap detection.
+3. Build the chart layer with user-adjustable annotations (structure, liquidity, OB, FVG, support/resistance) and saved drawings.
+4. Add OCR for scanned PDFs and images, then optional vector embeddings if a genuinely free and maintainable local model is selected.
+5. Add an AI interpretation layer only after a cost-free, privacy-safe runtime is selected and evaluated; no paid API is enabled by default.
+6. Add alerts, watchlists and continuous monitoring with user-configured cooldowns and delivery channels.
+7. Add optional TradingView/broker integrations, starting read-only and demo-first. Any order execution must be a separate, explicitly authorized phase with safeguards.
 
 ## Security and reliability
 - Never put API keys or broker secrets in browser code or public Git history.
