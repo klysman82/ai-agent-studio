@@ -154,6 +154,8 @@ jobs:
           src/lib/market-data/types.test.ts
           src/lib/nexus-technical.ts
           src/lib/nexus-technical.test.ts
+          src/lib/nexus-smc.ts
+          src/lib/nexus-smc.test.ts
           src/lib/nexus-analysis.ts
           src/lib/nexus-risk.ts
           src/lib/nexus-analysis.test.ts

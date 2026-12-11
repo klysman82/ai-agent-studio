@@ -10,6 +10,7 @@ import type { MarketCandle, MarketDataResult, MarketTimeframe } from "@/lib/mark
 import { analyzeTechnicalMarket, type TechnicalAnalysis } from "@/lib/nexus-technical";
 import { NexusCandlestickChart } from "@/components/nexus/NexusCandlestickChart";
 import { analyzeMultiTimeframe, type MultiTimeframeAnalysis } from "@/lib/nexus-multitimeframe";
+import { analyzeSmartMoneyConcepts, type SMCAnalysis } from "@/lib/nexus-smc";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, Check, ClipboardList,
@@ -78,6 +79,7 @@ function Index() {
   const [marketDataResult, setMarketDataResult] = useState<MarketDataResult<MarketCandle[]> | null>(null);
   const [marketCandlesTimeframe, setMarketCandlesTimeframe] = useState<MarketTimeframe>("H4");
   const [technicalResult, setTechnicalResult] = useState<TechnicalAnalysis | null>(null);
+  const [smcResult, setSmcResult] = useState<SMCAnalysis | null>(null);
   const [multiTimeframeResult, setMultiTimeframeResult] = useState<MultiTimeframeAnalysis | null>(null);
   const [multiTimeframeSnapshots, setMultiTimeframeSnapshots] = useState<MarketDataSnapshot[]>([]);
   const [balance, setBalance] = useState("");
@@ -101,6 +103,7 @@ function Index() {
     setMarketDataBusy(true);
     setMarketDataMessage("Buscando candles fechados...");
     setTechnicalResult(null);
+    setSmcResult(null);
     setMarketCandles([]);
     setMarketDataResult(null);
     setMultiTimeframeResult(null);
@@ -112,13 +115,16 @@ function Index() {
         limit: 300,
       });
       const analysis = analyzeTechnicalMarket(result.data);
+      const smc = analyzeSmartMoneyConcepts(result.data);
       setMarketCandles(result.data);
       setMarketCandlesTimeframe(timeframe as MarketTimeframe);
       setMarketDataResult(result);
       setTechnicalResult(analysis);
+      setSmcResult(smc);
       setMarketDataMessage(result.data.length + " candles fechados recebidos de " + result.providerName + ". Qualidade: não verificada.");
     } catch (error) {
       setMarketDataResult(null);
+      setSmcResult(null);
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar os candles.");
     } finally {
       setMarketDataBusy(false);
@@ -146,6 +152,7 @@ function Index() {
         candleCount: result.data.length,
       }));
       const combined = analyzeMultiTimeframe(analyses);
+      const h4Smc = analyzeSmartMoneyConcepts(results[0]!.data);
       const snapshots: MarketDataSnapshot[] = results.map((result, index) => ({
         symbol,
         timeframe: frames[index]!,
@@ -162,11 +169,13 @@ function Index() {
       setMarketCandles(results[0]!.data);
       setMarketCandlesTimeframe("H4");
       setTechnicalResult(analyses[0]!.analysis);
+      setSmcResult(h4Smc);
       setMarketDataResult(results[0]!);
       setMarketDataMessage("Quatro períodos carregados. A fonte continua indicativa e não verificada pela corretora.");
     } catch (error) {
       setMultiTimeframeResult(null);
       setMultiTimeframeSnapshots([]);
+      setSmcResult(null);
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar todos os períodos.");
     } finally {
       setMarketDataBusy(false);
@@ -234,6 +243,14 @@ function Index() {
         timeframe: marketCandlesTimeframe,
       },
     ] : []),
+      ...(smcResult ? [{
+        id: "market-smc-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
+        kind: "calculation" as const,
+        label: "Eventos SMC heurísticos",
+        detail: "Contagens — BOS/CHOCH: " + smcResult.structureBreaks.length + ", varreduras: " + smcResult.liquiditySweeps.length + ", FVG: " + smcResult.fairValueGaps.length + ", OB: " + smcResult.orderBlocks.length + ". | BOS/CHOCH: " + smcResult.structureBreaks.slice(-10).map((event) => event.kind + " " + event.direction + " em " + event.level + " (" + new Date(event.time).toISOString() + ")").join("; ") + " | Liquidez: " + smcResult.liquiditySweeps.slice(-10).map((event) => event.side + " em " + event.level + " (" + new Date(event.time).toISOString() + ")").join("; ") + " | FVG: " + smcResult.fairValueGaps.slice(-10).map((zone) => zone.direction + " [" + zone.low + ", " + zone.high + "] " + zone.status).join("; ") + " | OB: " + smcResult.orderBlocks.slice(-10).map((zone) => zone.direction + " [" + zone.low + ", " + zone.high + "] " + zone.status).join("; "),
+        source: "NEXUS SMC Heuristics",
+        timeframe: marketCandlesTimeframe,
+      }] : []),
       ...(multiTimeframeResult ? [{
         id: "market-mtf-" + symbol.toUpperCase(),
         kind: "calculation" as const,
@@ -277,6 +294,7 @@ function Index() {
           ...(marketCandles.length ? ["Candles de fonte externa indicativa, qualidade desconhecida e não verificados pela corretora."] : ["Nenhum candle real foi carregado nesta análise."]),
           ...(technicalResult ? [] : ["Indicadores e estrutura técnica não foram calculados porque nenhum candle foi carregado."]),
           ...(multiTimeframeResult ? multiTimeframeResult.warnings : []),
+          ...(smcResult ? smcResult.warnings : []),
           "Nenhuma entrada ou alvo foi calculado.",
           ...(knowledgeQuestion.trim().length >= 2 && retrievedEvidence.length === 0 ? ["A consulta à biblioteca não retornou trechos utilizáveis ou a busca estava indisponível."] : []),
         ],
@@ -292,7 +310,7 @@ function Index() {
           warnings: marketDataResult.warnings,
           candles: marketDataResult.data.map((candle) => ({ ...candle })),
         } satisfies MarketDataSnapshot } : {}),
-        engineVersion: "nexus-checklist-1.0.0",
+        engineVersion: "nexus-technical-smc-mtf-1.2.0",
         rulesetVersion: "confluence-1.0.0",
       });
       const selectedCriteria = (Object.keys(criteriaLabels) as Criteria[]).filter((key) => checked[key]);
@@ -419,8 +437,8 @@ function Index() {
               <section className="nexus-panel analyzer-panel">
                 <div className="panel-heading"><div><h3>Configuração da análise</h3><p>Preencha os dados observados no gráfico. O sistema não presume informações ausentes.</p></div><span className="panel-step">01 — INPUT</span></div>
                 <div className="analyzer-fields">
-                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); }} placeholder="Ex.: EURUSD" />
-                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
+                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); }} placeholder="Ex.: EURUSD" />
+                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); setSmcResult(null); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
                 </div>
                 <section className="mt-4 space-y-3 rounded-xl border border-border bg-background/50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -445,7 +463,14 @@ function Index() {
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">RSI 14</span><b className="mt-1 block">{technicalResult.indicators[technicalResult.indicators.length - 1]?.rsi14?.toFixed(2) ?? "—"}</b></div>
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">ATR 14</span><b className="mt-1 block">{technicalResult.indicators[technicalResult.indicators.length - 1]?.atr14?.toFixed(5) ?? "—"}</b></div>
                   </div>}
-                  {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} />}
+                  {smcResult && <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                    <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">BOS / CHOCH</span><b className="mt-1 block">{smcResult.structureBreaks.length}</b></div>
+                    <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">Liquidez</span><b className="mt-1 block">{smcResult.liquiditySweeps.length} varreduras</b></div>
+                    <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">FVG</span><b className="mt-1 block">{smcResult.fairValueGaps.length}</b></div>
+                    <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">Order Blocks</span><b className="mt-1 block">{smcResult.orderBlocks.length}</b></div>
+                  </div>}
+                  {smcResult && <div className="space-y-1 text-[11px] text-muted-foreground">{smcResult.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div>}
+                  {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} smc={smcResult} />}
                   <p className="text-[11px] text-muted-foreground">Market data by <a href="https://biquote.io" target="_blank" rel="noreferrer" className="underline">biquote</a> · volume não disponível pode aparecer como ausente.</p>
                 </section>
                 <div className="nexus-subheading"><span>Direção em avaliação</span><small>Não representa recomendação</small></div>
