@@ -125,16 +125,15 @@ export function detectSwingPoints(candles: MarketCandle[], lookback = 3): SwingP
   const swings: SwingPoint[] = [];
   for (let index = lookback; index < candles.length - lookback; index++) {
     const current = candles[index]!;
-    const neighbours = [
-      ...candles.slice(index - lookback, index),
-      ...candles.slice(index + 1, index + lookback + 1),
-    ];
-    if (neighbours.every((item) => current.high > item.high)) {
-      swings.push({ index, time: current.time, price: current.high, kind: "high" });
-    }
-    if (neighbours.every((item) => current.low < item.low)) {
-      swings.push({ index, time: current.time, price: current.low, kind: "low" });
-    }
+    const previous = candles.slice(index - lookback, index);
+    const next = candles.slice(index + 1, index + lookback + 1);
+    // Ties resolve toward the most recent candle, avoiding duplicate pivots.
+    const isSwingHigh = previous.every((item) => current.high >= item.high) &&
+      next.every((item) => current.high > item.high);
+    const isSwingLow = previous.every((item) => current.low <= item.low) &&
+      next.every((item) => current.low < item.low);
+    if (isSwingHigh) swings.push({ index, time: current.time, price: current.high, kind: "high" });
+    if (isSwingLow) swings.push({ index, time: current.time, price: current.low, kind: "low" });
   }
   return swings.sort((a, b) => a.index - b.index || a.price - b.price);
 }
