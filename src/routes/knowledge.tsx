@@ -8,7 +8,7 @@ export const Route = createFileRoute("/knowledge")({ component: KnowledgePage })
 
 type DocumentRow = {
   id: string; title: string; original_name: string; status: string;
-  mime_type: string; byte_size: number; page_count: number | null; created_at: string;
+  mime_type: string; byte_size: number; page_count: number | null; extraction_error: string | null; created_at: string;
 };
 
 function KnowledgePage() {
@@ -35,8 +35,14 @@ function KnowledgePage() {
     if (!file) return;
     setUploading(true); setMessage("");
     try {
-      await uploadKnowledgeDocument(file);
-      setMessage("Arquivo enviado com segurança. A extração ficará aguardando o serviço de processamento.");
+      const result = await uploadKnowledgeDocument(file);
+      if (result.status === "ready") {
+        setMessage("Arquivo enviado e texto extraído. Os trechos já estão privados na biblioteca.");
+      } else if (result.status === "failed") {
+        setMessage("Arquivo armazenado, mas não foi possível extrair o texto: " + (result.processingError ?? "formato ainda não suportado."));
+      } else {
+        setMessage("Arquivo armazenado com segurança. O processamento ainda está aguardando.");
+      }
       await refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Falha no envio.");
@@ -73,10 +79,10 @@ function KnowledgePage() {
           : documents.length === 0 ? <div className="p-10 text-center"><FileText className="mx-auto mb-3 text-muted-foreground" size={28}/><b>Nenhum documento ainda</b><p className="mt-1 text-sm text-muted-foreground">Envie seu primeiro material para iniciar sua biblioteca.</p></div>
           : <ul className="divide-y divide-border">{documents.map((doc) => <li key={doc.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="flex items-center gap-3"><FileText className="text-primary" size={20}/><div><b className="text-sm">{doc.title}</b><p className="text-xs text-muted-foreground">{doc.original_name} · {formatSize(doc.byte_size)}</p></div></div>
-            <span className="rounded-full border border-border px-3 py-1 text-xs">{doc.status === "queued" ? "Aguardando extração" : doc.status}</span>
+            <div className="text-right"><span className="rounded-full border border-border px-3 py-1 text-xs">{doc.status === "queued" ? "Na fila" : doc.status === "processing" ? "Processando" : doc.status === "ready" ? "Texto extraído" : doc.status === "failed" ? "Falha na extração" : doc.status}</span>{doc.extraction_error && <p className="mt-1 max-w-xs text-xs text-destructive">{doc.extraction_error}</p>}</div>
           </li>)}</ul>}
       </section>
-      <p className="text-xs text-muted-foreground">Etapa atual: envio privado e cadastro do documento. Extração de texto/OCR, indexação semântica, pesquisa e citações por página dependem do worker de processamento, ainda não conectado.</p>
+      <p className="text-xs text-muted-foreground">Extração disponível para PDF com texto, TXT, Markdown e CSV. PDFs digitalizados ainda precisam de OCR; DOCX, XLSX e imagens permanecem armazenados, mas aguardam processadores próprios. Os trechos são indexados sem embeddings ou serviços de IA pagos.</p>
     </div>
   </main></NexusAuthGate>;
 }
