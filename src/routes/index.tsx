@@ -392,7 +392,7 @@ function Index() {
                 {knowledgeSearchMessage && <p className="text-xs text-muted-foreground" role="status">{knowledgeSearchMessage}</p>}
                 {knowledgeEvidence.length > 0 && <div className="space-y-2 rounded-lg border border-border p-3">{knowledgeEvidence.map((item) => <div key={item.passage_id} className="border-b border-border pb-2 last:border-0 last:pb-0"><b className="text-xs">{item.document_title}</b><p className="mt-1 text-xs text-muted-foreground">{item.original_name}{item.page_number ? " · página " + item.page_number : ""}</p><p className="mt-1 text-sm">{item.passage_text}</p></div>)}</div>}
                 <div className="analyzer-footnote"><ShieldCheck size={16} /> Marque apenas critérios confirmados visualmente. Referências de livros são contexto documental, não confirmação de mercado.</div>
-                <button className="nexus-primary-btn analyze-btn" onClick={() => void handleEvaluate()}><BrainCircuit size={17} /> Avaliar confluências <ArrowUpRight size={16} /></button>
+                <button className="nexus-primary-btn analyze-btn" onClick={() => void handleEvaluate()} disabled={marketDataBusy}><BrainCircuit size={17} /> {marketDataBusy ? "Aguarde os candles..." : "Avaliar confluências"} <ArrowUpRight size={16} /></button>
               </section>
               <aside className="nexus-panel result-panel">
                 <div className="panel-heading"><div><h3>Resultado do motor</h3><p>Leitura baseada no checklist informado</p></div><span className="panel-step">02 — OUTPUT</span></div>
