@@ -74,6 +74,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/audit': typeof AuditRoute
   '/knowledge': typeof KnowledgeRoute
+  '/indicators': typeof IndicatorsRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -84,6 +85,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/audit': typeof AuditRoute
   '/knowledge': typeof KnowledgeRoute
+  '/indicators': typeof IndicatorsRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -105,6 +107,7 @@ export interface FileRouteTypes {
     | '/'
     | '/audit'
     | '/knowledge'
+    | '/indicators'
     | '/login'
     | '/mcp'
     | '/.well-known/oauth-protected-resource'
@@ -114,6 +117,7 @@ export interface FileRouteTypes {
     | '/'
     | '/audit'
     | '/knowledge'
+    | '/indicators'
     | '/login'
     | '/mcp'
     | '/.well-known/oauth-protected-resource'
