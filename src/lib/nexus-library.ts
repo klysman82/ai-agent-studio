@@ -5,7 +5,7 @@ import { summarizePattern, type PatternSample } from "@/lib/nexus-learning";
 
 const db = nexusSupabase as unknown as SupabaseClient;
 const BUCKET = "nexus-private-library";
-const MAX_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(["pdf", "txt", "md", "csv", "docx", "xlsx", "png", "jpg", "jpeg", "webp"]);
 const MIME_TYPES: Record<string, string> = {
   pdf: "application/pdf",
@@ -46,7 +46,7 @@ export async function uploadKnowledgeDocument(file: File) {
   const user = await requireUser();
   const extension = extensionOf(file.name);
   if (!ALLOWED_EXTENSIONS.has(extension)) throw new Error("Formato não permitido.");
-  if (!file.size || file.size > MAX_FILE_BYTES) throw new Error("O arquivo deve ter até 50 MB.");
+  if (!file.size || file.size > MAX_FILE_BYTES) throw new Error("O arquivo deve ter até 20 MB para processamento.");
   const mimeType = MIME_TYPES[extension]!;
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const storagePath = user.id + "/" + crypto.randomUUID() + "-" + safeName;
