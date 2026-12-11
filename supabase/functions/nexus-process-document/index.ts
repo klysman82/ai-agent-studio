@@ -1,29 +1,15 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "@supabase/supabase-js";
+import { withSupabase } from "@supabase/server";
 import { chunkText, extractDocument, sha256Hex } from "./parser.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
 const BUCKET = "nexus-private-library";
 
 function response(status: number, body: Record<string, unknown>) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+  return Response.json(body, { status });
 }
 
-Deno.serve(async (request: Request) => {
-  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+Deno.serve(withSupabase({ auth: "user" }, async (request, context) => {
   if (request.method !== "POST") return response(405, { error: "Método não permitido." });
-
-  const authorization = request.headers.get("Authorization");
-  const token = authorization?.replace(/^Bearer\s+/i, "");
-  if (!token) return response(401, { error: "Sessão não informada." });
 
   let documentId = "";
   try {
@@ -36,25 +22,15 @@ Deno.serve(async (request: Request) => {
     return response(400, { error: "Identificador de documento inválido." });
   }
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceKey) {
-    console.error("Configuração obrigatória do Supabase ausente.");
-    return response(500, { error: "Serviço de processamento não configurado." });
-  }
-
-  const admin = createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
-  const { data: authData, error: authError } = await admin.auth.getUser(token);
-  if (authError || !authData.user) return response(401, { error: "Sessão inválida ou expirada." });
+  const userId = context.userClaims?.id;
+  if (!userId) return response(401, { error: "Sessão inválida ou expirada." });
+  const admin = context.supabaseAdmin;
 
   const { data: claimed, error: claimError } = await admin
     .from("nexus_knowledge_documents")
     .update({ status: "processing", extraction_error: null })
     .eq("id", documentId)
-    .eq("user_id", authData.user.id)
+    .eq("user_id", userId)
     .in("status", ["queued", "failed"])
     .select("id,user_id,original_name,mime_type,byte_size,storage_path")
     .maybeSingle();
@@ -119,4 +95,4 @@ Deno.serve(async (request: Request) => {
     }).eq("id", claimed.id).eq("user_id", claimed.user_id).eq("status", "processing");
     return response(422, { documentId: claimed.id, status: "failed", error: message });
   }
-});
+}));
