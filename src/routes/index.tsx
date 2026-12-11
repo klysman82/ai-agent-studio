@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { evaluateConfluences } from "@/lib/nexus-analysis";
-import { createAnalysisSnapshot, recordPatternObservation } from "@/lib/nexus-library";
+import { createAnalysisSnapshot, recordPatternObservation, searchKnowledgePassages, type KnowledgeSearchResult } from "@/lib/nexus-library";
 import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
 import { TradingViewChart } from "@/components/nexus/TradingViewChart";
 import { calculatePositionSize } from "@/lib/nexus-risk";
+import type { EvidenceItem } from "@/lib/nexus-learning";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, Check, ClipboardList,
@@ -63,6 +64,9 @@ function Index() {
   });
   const [analyzed, setAnalyzed] = useState(false);
   const [auditMessage, setAuditMessage] = useState("");
+  const [knowledgeQuestion, setKnowledgeQuestion] = useState("");
+  const [knowledgeEvidence, setKnowledgeEvidence] = useState<KnowledgeSearchResult[]>([]);
+  const [knowledgeSearchMessage, setKnowledgeSearchMessage] = useState("");
   const [balance, setBalance] = useState("");
   const [riskPercent, setRiskPercent] = useState("1");
   const [stopPips, setStopPips] = useState("20");
@@ -83,20 +87,46 @@ function Index() {
   const handleEvaluate = async () => {
     setAnalyzed(true);
     setAuditMessage("Salvando registro de auditoria...");
-    const evidence = (Object.keys(criteriaLabels) as Criteria[])
-      .filter((key) => checked[key])
-      .map((key) => ({
-        id: key,
-        kind: "user_input" as const,
-        label: criteriaLabels[key],
-        detail: "Critério marcado manualmente pelo usuário; não foi confirmado automaticamente por dados de mercado.",
+    let retrievedEvidence: KnowledgeSearchResult[] = [];
+    if (knowledgeQuestion.trim().length >= 2) {
+      setKnowledgeSearchMessage("Consultando os materiais privados...");
+      try {
+        retrievedEvidence = await searchKnowledgePassages(knowledgeQuestion, 5);
+        setKnowledgeEvidence(retrievedEvidence);
+        setKnowledgeSearchMessage(retrievedEvidence.length ? retrievedEvidence.length + " trecho(s) recuperado(s) da biblioteca." : "Nenhum trecho correspondente foi encontrado.");
+      } catch (error) {
+        setKnowledgeEvidence([]);
+        setKnowledgeSearchMessage(error instanceof Error ? "Busca indisponível: " + error.message : "Busca bibliográfica indisponível.");
+      }
+    } else {
+      setKnowledgeEvidence([]);
+      setKnowledgeSearchMessage("Digite pelo menos dois caracteres para consultar a biblioteca.");
+    }
+    const evidence: EvidenceItem[] = [
+      ...(Object.keys(criteriaLabels) as Criteria[])
+        .filter((key) => checked[key])
+        .map((key) => ({
+          id: key,
+          kind: "user_input" as const,
+          label: criteriaLabels[key],
+          detail: "Critério marcado manualmente pelo usuário; não foi confirmado automaticamente por dados de mercado.",
+          timeframe,
+        })),
+      ...retrievedEvidence.map((item) => ({
+        id: item.passage_id,
+        kind: "retrieved_reference" as const,
+        label: item.document_title,
+        detail: item.passage_text,
+        source: item.original_name,
+        ...(item.page_number !== null ? { page: item.page_number } : {}),
         timeframe,
-      }));
+      })),
+    ];
     try {
       const savedAnalysis = await createAnalysisSnapshot({
         symbol,
         decision: "AGUARDAR",
-        rationale: evaluation.summary + " A decisão permanece AGUARDAR porque esta versão utiliza checklist manual e não possui feed de candles nem validação independente.",
+        rationale: evaluation.summary + " A decisão permanece AGUARDAR porque esta versão utiliza checklist manual e não possui feed de candles nem validação independente." + (retrievedEvidence.length ? " Foram recuperadas " + retrievedEvidence.length + " referências da biblioteca privada; elas são contexto documental, não confirmação de mercado." : ""),
         timeframes: [timeframe],
         evidence,
         opposingEvidence: [],
@@ -105,6 +135,7 @@ function Index() {
           "Sem cotação/candles em tempo real.",
           "Sem execução de indicadores ou validação automática de estrutura.",
           "Nenhuma entrada ou alvo foi calculado.",
+          ...(knowledgeQuestion.trim().length >= 2 && retrievedEvidence.length === 0 ? ["A consulta à biblioteca não retornou trechos utilizáveis ou a busca estava indisponível."] : []),
         ],
         engineVersion: "nexus-checklist-1.0.0",
         rulesetVersion: "confluence-1.0.0",
@@ -252,7 +283,11 @@ function Index() {
                     </label>
                   ))}
                 </div>
-                <div className="analyzer-footnote"><ShieldCheck size={16} /> Marque apenas critérios confirmados visualmente. Uma confluência não substitui validação do contexto e do risco.</div>
+                <div className="nexus-subheading"><span>Consultar biblioteca privada</span><small>Busca textual · sem API paga</small></div>
+                <label className="nexus-field"><span>Pergunta ou conceito técnico</span><textarea className="min-h-24 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground" value={knowledgeQuestion} onChange={(event) => setKnowledgeQuestion(event.target.value)} maxLength={500} placeholder="Ex.: Quais condições confirmam um CHOCH segundo os materiais enviados?" /></label>
+                {knowledgeSearchMessage && <p className="text-xs text-muted-foreground" role="status">{knowledgeSearchMessage}</p>}
+                {knowledgeEvidence.length > 0 && <div className="space-y-2 rounded-lg border border-border p-3">{knowledgeEvidence.map((item) => <div key={item.passage_id} className="border-b border-border pb-2 last:border-0 last:pb-0"><b className="text-xs">{item.document_title}</b><p className="mt-1 text-xs text-muted-foreground">{item.original_name}{item.page_number ? " · página " + item.page_number : ""}</p><p className="mt-1 text-sm">{item.passage_text}</p></div>)}</div>}
+                <div className="analyzer-footnote"><ShieldCheck size={16} /> Marque apenas critérios confirmados visualmente. Referências de livros são contexto documental, não confirmação de mercado.</div>
                 <button className="nexus-primary-btn analyze-btn" onClick={() => void handleEvaluate()}><BrainCircuit size={17} /> Avaliar confluências <ArrowUpRight size={16} /></button>
               </section>
               <aside className="nexus-panel result-panel">

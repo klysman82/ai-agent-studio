@@ -13,6 +13,7 @@ on:
       - feature/nexus-knowledge-indicators-chart
       - architecture/nexus-module-integration-standard
       - feature/nexus-audit-learning-library-rebased
+      - feature/nexus-knowledge-retrieval-integration
       - fix/nexus-migration-history-alignment
 
 permissions:
@@ -126,6 +127,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211002451_nexus_rls_policy_performance.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211002809_nexus_foreign_key_indexes.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211145910_nexus_remove_redundant_indicator_index.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261212000000_nexus_knowledge_full_text_search.sql
 
       - name: Test database isolation and learning integrity
         env:
