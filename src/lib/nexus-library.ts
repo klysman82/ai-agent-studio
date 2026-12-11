@@ -35,7 +35,7 @@ export async function listKnowledgeDocuments() {
   await requireUser();
   const { data, error } = await db
     .from("nexus_knowledge_documents")
-    .select("id,title,original_name,mime_type,byte_size,status,page_count,version,created_at")
+    .select("id,title,original_name,mime_type,byte_size,status,page_count,version,extraction_error,created_at")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data;
@@ -70,7 +70,19 @@ export async function uploadKnowledgeDocument(file: File) {
     await db.storage.from(BUCKET).remove([storagePath]);
     throw error;
   }
-  return data;
+  const { data: processed, error: processingError } = await db.functions.invoke("nexus-process-document", {
+    body: { documentId: data.id },
+  });
+  if (processingError) {
+    const { data: latest } = await db.from("nexus_knowledge_documents")
+      .select("status,extraction_error").eq("id", data.id).maybeSingle();
+    return {
+      ...data,
+      status: latest?.status ?? data.status,
+      processingError: latest?.extraction_error ?? processingError.message,
+    };
+  }
+  return { ...data, status: processed?.status ?? data.status };
 }
 
 export async function createAnalysisSnapshot(input: AuditableAnalysis) {
