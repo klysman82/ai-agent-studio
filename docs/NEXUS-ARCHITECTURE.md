@@ -11,6 +11,7 @@ A modular research and decision-support workspace for financial markets, initial
 - Optional public biquote candle adapter for M1/M5/M15/H1/H4/D1; source quality is explicitly unknown and prices are indicative, not broker-guaranteed.
 - Deterministic SMA20, EMA20, RSI14, ATR14, swing, support/resistance, trendline and structure calculations on validated closed candles.
 - NEXUS SVG candlestick chart that plots those candles, swing points, support/resistance levels and trendline overlays.
+- Each audit snapshot stores the full normalized OHLC series plus provider identity, quality, fetch/data timestamps and warnings in the RLS-protected market-evidence JSONB field; audit history displays the source and latest five-candle sample.
 - Private PostgreSQL full-text knowledge retrieval with per-user isolation and document/page citations.
 - No fabricated prices, candles, volume, indicators, news, alerts, entries, stops, or targets.
 - No broker credentials, order routing, or automatic execution.

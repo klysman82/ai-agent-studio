@@ -4,9 +4,9 @@ import { createAnalysisSnapshot, recordPatternObservation, searchKnowledgePassag
 import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
 import { TradingViewChart } from "@/components/nexus/TradingViewChart";
 import { calculatePositionSize } from "@/lib/nexus-risk";
-import type { EvidenceItem } from "@/lib/nexus-learning";
+import type { EvidenceItem, MarketDataSnapshot } from "@/lib/nexus-learning";
 import { fetchBiquoteCandles } from "@/lib/market-data/biquote";
-import type { MarketCandle, MarketTimeframe } from "@/lib/market-data/types";
+import type { MarketCandle, MarketDataResult, MarketTimeframe } from "@/lib/market-data/types";
 import { analyzeTechnicalMarket, type TechnicalAnalysis } from "@/lib/nexus-technical";
 import { NexusCandlestickChart } from "@/components/nexus/NexusCandlestickChart";
 import { createFileRoute } from "@tanstack/react-router";
@@ -74,6 +74,7 @@ function Index() {
   const [marketDataBusy, setMarketDataBusy] = useState(false);
   const [marketDataMessage, setMarketDataMessage] = useState("");
   const [marketCandles, setMarketCandles] = useState<MarketCandle[]>([]);
+  const [marketDataResult, setMarketDataResult] = useState<MarketDataResult<MarketCandle[]> | null>(null);
   const [technicalResult, setTechnicalResult] = useState<TechnicalAnalysis | null>(null);
   const [balance, setBalance] = useState("");
   const [riskPercent, setRiskPercent] = useState("1");
@@ -97,6 +98,7 @@ function Index() {
     setMarketDataMessage("Buscando candles fechados...");
     setTechnicalResult(null);
     setMarketCandles([]);
+    setMarketDataResult(null);
     try {
       const result = await fetchBiquoteCandles({
         symbol,
@@ -105,9 +107,11 @@ function Index() {
       });
       const analysis = analyzeTechnicalMarket(result.data);
       setMarketCandles(result.data);
+      setMarketDataResult(result);
       setTechnicalResult(analysis);
       setMarketDataMessage(result.data.length + " candles fechados recebidos de " + result.providerName + ". Qualidade: não verificada.");
     } catch (error) {
+      setMarketDataResult(null);
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar os candles.");
     } finally {
       setMarketDataBusy(false);
@@ -210,6 +214,17 @@ function Index() {
           "Nenhuma entrada ou alvo foi calculado.",
           ...(knowledgeQuestion.trim().length >= 2 && retrievedEvidence.length === 0 ? ["A consulta à biblioteca não retornou trechos utilizáveis ou a busca estava indisponível."] : []),
         ],
+        ...(marketDataResult ? { marketDataSnapshot: {
+          symbol,
+          timeframe,
+          providerId: marketDataResult.providerId,
+          providerName: marketDataResult.providerName,
+          quality: marketDataResult.quality,
+          fetchedAt: marketDataResult.fetchedAt,
+          dataTimestamp: marketDataResult.dataTimestamp,
+          warnings: marketDataResult.warnings,
+          candles: marketDataResult.data.map((candle) => ({ ...candle })),
+        } satisfies MarketDataSnapshot } : {}),
         engineVersion: "nexus-checklist-1.0.0",
         rulesetVersion: "confluence-1.0.0",
       });
@@ -337,8 +352,8 @@ function Index() {
               <section className="nexus-panel analyzer-panel">
                 <div className="panel-heading"><div><h3>Configuração da análise</h3><p>Preencha os dados observados no gráfico. O sistema não presume informações ausentes.</p></div><span className="panel-step">01 — INPUT</span></div>
                 <div className="analyzer-fields">
-                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); }} placeholder="Ex.: EURUSD" />
-                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
+                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); }} placeholder="Ex.: EURUSD" />
+                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
                 </div>
                 <section className="mt-4 space-y-3 rounded-xl border border-border bg-background/50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -377,7 +392,7 @@ function Index() {
                 {knowledgeSearchMessage && <p className="text-xs text-muted-foreground" role="status">{knowledgeSearchMessage}</p>}
                 {knowledgeEvidence.length > 0 && <div className="space-y-2 rounded-lg border border-border p-3">{knowledgeEvidence.map((item) => <div key={item.passage_id} className="border-b border-border pb-2 last:border-0 last:pb-0"><b className="text-xs">{item.document_title}</b><p className="mt-1 text-xs text-muted-foreground">{item.original_name}{item.page_number ? " · página " + item.page_number : ""}</p><p className="mt-1 text-sm">{item.passage_text}</p></div>)}</div>}
                 <div className="analyzer-footnote"><ShieldCheck size={16} /> Marque apenas critérios confirmados visualmente. Referências de livros são contexto documental, não confirmação de mercado.</div>
-                <button className="nexus-primary-btn analyze-btn" onClick={() => void handleEvaluate()}><BrainCircuit size={17} /> Avaliar confluências <ArrowUpRight size={16} /></button>
+                <button className="nexus-primary-btn analyze-btn" onClick={() => void handleEvaluate()} disabled={marketDataBusy}><BrainCircuit size={17} /> {marketDataBusy ? "Aguarde os candles..." : "Avaliar confluências"} <ArrowUpRight size={16} /></button>
               </section>
               <aside className="nexus-panel result-panel">
                 <div className="panel-heading"><div><h3>Resultado do motor</h3><p>Leitura baseada no checklist informado</p></div><span className="panel-step">02 — OUTPUT</span></div>
