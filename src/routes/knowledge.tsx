@@ -76,7 +76,7 @@ function KnowledgePage() {
       {message && <p role="status" className="rounded-lg border border-border p-3 text-sm">{message}</p>}
 
       <section className="rounded-xl border border-border bg-card">
-        <div className="border-b border-border p-5"><h2 className="font-semibold">Documentos enviados</h2><p className="mt-1 text-sm text-muted-foreground">PDF, DOCX, XLSX, CSV, TXT, Markdown e imagens.</p></div>
+        <div className="border-b border-border p-5"><h2 className="font-semibold">Documentos enviados</h2><p className="mt-1 text-sm text-muted-foreground">PDF, DOCX, XLSX, CSV, TXT e Markdown.</p></div>
         {loading ? <div className="flex items-center gap-2 p-8 text-sm text-muted-foreground"><LoaderCircle className="animate-spin" size={17}/> Carregando...</div>
           : documents.length === 0 ? <div className="p-10 text-center"><FileText className="mx-auto mb-3 text-muted-foreground" size={28}/><b>Nenhum documento ainda</b><p className="mt-1 text-sm text-muted-foreground">Envie seu primeiro material para iniciar sua biblioteca.</p></div>
           : <ul className="divide-y divide-border">{documents.map((doc) => <li key={doc.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -84,7 +84,7 @@ function KnowledgePage() {
             <div className="text-right"><span className="rounded-full border border-border px-3 py-1 text-xs">{doc.status === "queued" ? "Na fila" : doc.status === "processing" ? "Processando" : doc.status === "ready" ? "Texto extraído" : doc.status === "failed" ? "Falha na extração" : doc.status}</span>{doc.extraction_error && <p className="mt-1 max-w-xs text-xs text-destructive">{doc.extraction_error}</p>}</div>
           </li>)}</ul>}
       </section>
-      <p className="text-xs text-muted-foreground">Extração disponível para PDF com texto, TXT, Markdown e CSV. PDFs digitalizados ainda precisam de OCR; DOCX, XLSX e imagens permanecem armazenados, mas aguardam processadores próprios. Os trechos são indexados sem embeddings ou serviços de IA pagos.</p>
+      <p className="text-xs text-muted-foreground">Extração disponível para PDF com texto, DOCX, XLSX, TXT, Markdown e CSV. PDFs digitalizados e imagens ainda precisam de OCR. Os trechos são indexados para consulta textual; a busca semântica ainda será habilitada em etapa própria.</p>
     </div>
   </main></NexusAuthGate>;
 }
