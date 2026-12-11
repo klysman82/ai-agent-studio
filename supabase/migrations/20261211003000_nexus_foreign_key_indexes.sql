@@ -19,6 +19,3 @@ create index if not exists nexus_learning_proposals_user
 
 create index if not exists nexus_pattern_observations_analysis_user
   on public.nexus_pattern_observations (analysis_id, user_id);
-
-create index if not exists nexus_indicators_user
-  on public.nexus_indicators (user_id);
