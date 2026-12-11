@@ -106,7 +106,7 @@ jobs:
             execute function public.rls_auto_enable();
           SQL
 
-      - name: Validate NEXUS database migration
+      - name: Validate timestamp-aligned NEXUS database migrations
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: |
