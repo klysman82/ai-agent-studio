@@ -15,7 +15,7 @@
 ## Important current limitations
 
 This is a working foundation, not the finished AI analyst:
-- The four database migrations are applied and verified on the external NEXUS project (`dmgeckkhmrmcnuuovunv`): `nexus_knowledge_audit_learning`, `nexus_rls_policy_performance`, `nexus_foreign_key_indexes` and `nexus_remove_redundant_indicator_index`. The repository's `supabase/config.toml` still identifies the separate Lovable Cloud project, so future CLI migration commands must explicitly target the external NEXUS project and must not assume the local config is the target. The migration history contains a duplicate entry for `nexus_foreign_key_indexes` from an idempotent repeat application; the final cleanup migration removes the unnecessary single-column indicator index, while the unique composite index continues to cover `user_id`.
+- Four distinct database migration steps are present in the external NEXUS project. Their local filenames are aligned to the four canonical remote timestamps. The remote history currently has an additional duplicate `nexus_foreign_key_indexes` row at version `20261211002810`; it must be removed from migration metadata with a reviewed migration-history repair after this filename-alignment PR passes CI. Do not run `db push` until that repair is verified. The filename alignment itself does not execute or replay SQL; it only makes the repository timestamps agree with the remote migration records. The repository's `supabase/config.toml` still identifies the separate Lovable Cloud project, so any future CLI migration command must explicitly target the external NEXUS project and must never assume the local config is the target.
 - The NEXUS workspace, audit route and knowledge route use a dedicated client and independent email/password authentication against the external Supabase project. The main workspace is gated by this account flow. This intentionally does not reuse Lovable Cloud sessions.
 - The dedicated client defaults to the external NEXUS project and accepts `VITE_NEXUS_SUPABASE_URL` / `VITE_NEXUS_SUPABASE_PUBLISHABLE_KEY` overrides (see `.env.nexus.example`). The embedded key is a public publishable key; never replace it with a secret/service-role key.
 - Uploads are private and metadata is stored, but PDF/DOCX/XLSX extraction, OCR, chunking, embeddings and semantic retrieval still require a secured server-side processing worker.
@@ -29,7 +29,7 @@ This is a working foundation, not the finished AI analyst:
 ## Verified deployment state (2026-12-11)
 
 - External project status: `ACTIVE_HEALTHY`; PostgreSQL 17.
-- All four distinct migration steps are registered in the external project; the last migration name has a duplicate history entry from its idempotent repeat application.
+- Four migration steps are registered in the external project; `nexus_foreign_key_indexes` has a duplicate metadata row (versions `20261211002809` and `20261211002810`). The local migration filenames have been realigned to the canonical remote timestamps; the extra metadata row remains pending a separately verified repair.
 - Eight NEXUS public tables exist with RLS enabled; no anonymous SELECT privileges are granted.
 - Private bucket `nexus-private-library` exists with a 50 MB limit and the intended file types.
 - `public.rls_auto_enable()` remains attached to its DDL event trigger, but execution is revoked from `PUBLIC`, `anon` and `authenticated`.
