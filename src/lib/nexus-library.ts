@@ -190,3 +190,29 @@ export async function createLearningProposal(input: {
   if (error) throw error;
   return data;
 }
+
+
+export type KnowledgeSearchResult = {
+  passage_id: string;
+  document_id: string;
+  document_title: string;
+  original_name: string;
+  page_number: number | null;
+  passage_text: string;
+  rank: number;
+};
+
+/** Retrieves only the signed-in user's ready passages using PostgreSQL full-text search. */
+export async function searchKnowledgePassages(query: string, limit = 5): Promise<KnowledgeSearchResult[]> {
+  await requireUser();
+  const normalizedQuery = query.trim();
+  if (normalizedQuery.length < 2) return [];
+  if (normalizedQuery.length > 500) throw new Error("A consulta deve ter no máximo 500 caracteres.");
+  const safeLimit = Number.isInteger(limit) ? Math.min(20, Math.max(1, limit)) : 5;
+  const { data, error } = await db.rpc("nexus_search_knowledge", {
+    search_query: normalizedQuery,
+    result_limit: safeLimit,
+  });
+  if (error) throw error;
+  return (data ?? []) as KnowledgeSearchResult[];
+}
