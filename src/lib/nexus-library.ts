@@ -97,7 +97,7 @@ export async function createAnalysisSnapshot(input: AuditableAnalysis) {
     user_id: user.id,
     symbol: input.symbol,
     timeframe_context: input.timeframes,
-    market_evidence: buildMarketEvidenceSnapshot({ evidence: explanation.evidence, ...(input.marketDataSnapshot ? { marketDataSnapshot: input.marketDataSnapshot } : {}) }),
+    market_evidence: buildMarketEvidenceSnapshot({ evidence: explanation.evidence, ...(input.marketDataSnapshot ? { marketDataSnapshot: input.marketDataSnapshot } : {}), ...(input.marketDataSnapshots ? { marketDataSnapshots: input.marketDataSnapshots } : {}) }),
     knowledge_evidence: input.evidence.filter((item) => item.kind === "retrieved_reference"),
     methodology: [],
     findings: input.evidence,
