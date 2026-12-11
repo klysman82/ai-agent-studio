@@ -11,8 +11,8 @@ import {
 import type { MarketCandle } from "@/lib/market-data/types";
 
 function risingCandles(): MarketCandle[] {
-  const highs = [2, 3, 4, 5, 4, 3, 4, 5, 6, 5, 4, 5, 7, 6, 5];
-  const lows = [1, 1.5, 2, 3, 2, 1.5, 2, 3, 4, 3, 2.5, 4, 5, 4, 3.5];
+  const highs = [2, 3, 4, 5, 4, 3.5, 4, 5, 6, 5, 4.5, 5, 7, 6, 5, 6, 6.5, 6];
+  const lows = [1, 1.5, 2, 3, 2.5, 2, 2.8, 3, 4, 3.5, 3, 4, 5, 4, 3.8, 4.5, 5, 4.7];
   return highs.map((high, index) => ({
     time: 1_700_000_000_000 + index * 60_000,
     open: lows[index]! + 0.2,
@@ -52,7 +52,7 @@ describe("NEXUS technical analysis", () => {
     const candles = risingCandles();
     const swings = detectSwingPoints(candles, 3);
     expect(swings.some((point) => point.kind === "high" && point.price === 7)).toBe(true);
-    expect(swings.some((point) => point.kind === "low" && point.price === 1.5)).toBe(true);
+    expect(swings.some((point) => point.kind === "low" && point.price === 2)).toBe(true);
     expect(analyzeTechnicalMarket(candles).marketStructure).toBe("uptrend");
   });
 
