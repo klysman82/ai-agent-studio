@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { evaluateConfluences } from "@/lib/nexus-analysis";
-import { createAnalysisSnapshot, recordPatternObservation, searchKnowledgePassages, type KnowledgeSearchResult } from "@/lib/nexus-library";
+import { createAnalysisSnapshot, listCustomIndicators, recordPatternObservation, searchKnowledgePassages, type KnowledgeSearchResult } from "@/lib/nexus-library";
 import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
 import { TradingViewChart } from "@/components/nexus/TradingViewChart";
 import { calculatePositionSize } from "@/lib/nexus-risk";
@@ -12,7 +12,6 @@ import { NexusCandlestickChart } from "@/components/nexus/NexusCandlestickChart"
 import { analyzeMultiTimeframe, type MultiTimeframeAnalysis } from "@/lib/nexus-multitimeframe";
 import { analyzeSmartMoneyConcepts, type SMCAnalysis } from "@/lib/nexus-smc";
 import { summarizeCustomIndicator, type CustomIndicatorResult } from "@/lib/nexus-indicators";
-import { listCustomIndicators } from "@/lib/nexus-library";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, Check, ClipboardList,
