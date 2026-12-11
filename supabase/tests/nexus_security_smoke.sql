@@ -188,3 +188,26 @@ end;
 $$;
 
 reset role;
+
+-- Verify all seven foreign-key support indexes from the performance migration exist.
+do $function$
+declare missing_index text;
+begin
+  select expected.name into missing_index
+  from (values
+    ('nexus_analysis_outcomes_analysis_user'),
+    ('nexus_analysis_outcomes_user'),
+    ('nexus_chart_annotations_user'),
+    ('nexus_knowledge_passages_document_user'),
+    ('nexus_learning_proposals_approved_by'),
+    ('nexus_learning_proposals_user'),
+    ('nexus_pattern_observations_analysis_user')
+  ) as expected(name)
+  where to_regclass(format('public.%I', expected.name)) is null
+  limit 1;
+
+  if missing_index is not null then
+    raise exception 'Missing NEXUS foreign-key index: %', missing_index;
+  end if;
+end;
+$function$;
