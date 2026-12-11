@@ -56,8 +56,8 @@ function IndicatorsPage() {
         source: kind === "ATR" ? "ohlc" : "close",
       });
       setName("");
-      setMessage("Indicador validado e salvo na sua biblioteca privada.");
       await refresh();
+      setMessage("Indicador validado e salvo na sua biblioteca privada.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível salvar o indicador.");
     } finally {
