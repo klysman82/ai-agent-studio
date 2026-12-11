@@ -37,6 +37,17 @@ This is a working foundation, not the finished AI analyst:
 - Latest PR CI validates all four migrations in isolated PostgreSQL/pgvector, RLS and learning smoke tests, the seven foreign-key support indexes; the indicator table's owner foreign key is already covered by its unique composite index, ESLint, TypeScript, Vitest and production build.
 - No real NEXUS users or uploaded documents existed at deployment verification time. End-to-end sign-up/login and file upload still require a controlled application test; automated CI validates the isolated database, not a real browser session against production.
 
+## Migration timestamp alignment
+
+The four local migration files now use the same versions as the four canonical external NEXUS migration records:
+
+- `20261211001307_nexus_knowledge_audit_learning.sql`
+- `20261211002451_nexus_rls_policy_performance.sql`
+- `20261211002809_nexus_foreign_key_indexes.sql`
+- `20261211145910_nexus_remove_redundant_indicator_index.sql`
+
+The extra remote history row `20261211002810_nexus_foreign_key_indexes` is a duplicate record only. Do not push migrations until the metadata repair is completed and the local/remote migration list is verified.
+
 ## Safety invariants
 
 1. Never manufacture prices, volume, references, pages, indicator outputs or chart evidence.
