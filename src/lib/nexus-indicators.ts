@@ -39,19 +39,19 @@ export function validateCustomIndicatorDefinition(value: unknown): CustomIndicat
     throw new Error("Definição de indicador inválida.");
   }
   const input = value as Record<string, unknown>;
-  if (!CUSTOM_INDICATOR_KINDS.includes(input.kind as CustomIndicatorKind)) {
+  if (!CUSTOM_INDICATOR_KINDS.includes(input["kind"] as CustomIndicatorKind)) {
     throw new Error("Tipo de indicador não permitido.");
   }
-  if (!Number.isInteger(input.period) || Number(input.period) < 2 || Number(input.period) > 200) {
+  if (!Number.isInteger(input["period"]) || Number(input["period"]) < 2 || Number(input["period"]) > 200) {
     throw new Error("O período deve ser um inteiro entre 2 e 200.");
   }
-  const expectedSource: CustomIndicatorSource = input.kind === "ATR" ? "ohlc" : "close";
-  if (input.source !== expectedSource) {
+  const expectedSource: CustomIndicatorSource = input["kind"] === "ATR" ? "ohlc" : "close";
+  if (input["source"] !== expectedSource) {
     throw new Error("A fonte de preço não corresponde ao tipo de indicador.");
   }
   return {
-    kind: input.kind as CustomIndicatorKind,
-    period: Number(input.period),
+    kind: input["kind"] as CustomIndicatorKind,
+    period: Number(input["period"]),
     source: expectedSource,
   };
 }
