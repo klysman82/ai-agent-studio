@@ -211,3 +211,13 @@ begin
   end if;
 end;
 $function$;
+
+-- The indicator owner's unique (user_id, name, version) index covers user_id;
+-- a separate single-column owner index would be redundant.
+do $function$
+begin
+  if to_regclass('public.nexus_indicators_user') is not null then
+    raise exception 'Redundant nexus_indicators_user index must be removed';
+  end if;
+end;
+$function$;
