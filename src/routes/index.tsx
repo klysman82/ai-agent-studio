@@ -321,19 +321,6 @@ function Index() {
         timeframe: marketCandlesTimeframe,
       },
     ] : []),
-      ...(chartAnnotations.length ? [{
-        id: "manual-chart-annotations-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
-        kind: "market_fact" as const,
-        label: "Anotações manuais do usuário",
-        detail: chartAnnotations.map((item) => {
-          const annotation = item.annotation;
-          if (annotation.type === "horizontal_line") return (annotation.label || "Linha") + " em " + annotation.price;
-          if (annotation.type === "price_zone") return (annotation.label || "Zona") + " entre " + annotation.low + " e " + annotation.high;
-          return (annotation.label || "Tendência") + " de " + annotation.start.price + " até " + annotation.end.price;
-        }).join("; "),
-        source: "NEXUS Manual Chart Annotations",
-        timeframe: marketCandlesTimeframe,
-      }] : []),
       ...(customIndicatorResults.length ? [{
         id: "custom-indicators-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
         kind: "calculation" as const,
