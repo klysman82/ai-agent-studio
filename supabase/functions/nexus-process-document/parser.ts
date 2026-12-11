@@ -96,9 +96,17 @@ function extractDocx(files: Record<string, Uint8Array>): string {
   const documentXml = files["word/document.xml"];
   if (!documentXml) throw new Error("O DOCX não contém o documento principal.");
   const parsed = xml.parse(decodeUtf8(documentXml));
-  const paragraphs = asArray(parsed?.["w:document"]?.["w:body"]?.["w:p"]);
-  const text = paragraphs.map((paragraph) => textLeaves(paragraph?.["w:r"]).join("")).join("\n");
-  return text || textLeaves(parsed?.["w:document"]?.["w:body"]).join(" ");
+  const collectParagraphs = (node: unknown): string[] => {
+    if (Array.isArray(node)) return node.flatMap(collectParagraphs);
+    if (!node || typeof node !== "object") return [];
+    const record = node as Record<string, unknown>;
+    if (record["w:p"] !== undefined) {
+      return asArray(record["w:p"]).map((paragraph) => textLeaves(paragraph).join(""));
+    }
+    return Object.values(record).flatMap(collectParagraphs);
+  };
+  const paragraphs = collectParagraphs(parsed?.["w:document"]?.["w:body"]);
+  return paragraphs.join("\n") || textLeaves(parsed?.["w:document"]?.["w:body"]).join(" ");
 }
 
 function extractXlsx(files: Record<string, Uint8Array>): string {
