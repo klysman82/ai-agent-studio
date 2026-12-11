@@ -131,7 +131,7 @@ $$;
 reset role;
 
 -- The pre-existing DDL event trigger must still work, but not be exposed as an RPC.
-do $
+do $function$
 begin
   if has_function_privilege('anon', 'public.rls_auto_enable()', 'EXECUTE') then
     raise exception 'anon can execute rls_auto_enable';
@@ -140,15 +140,15 @@ begin
     raise exception 'authenticated can execute rls_auto_enable';
   end if;
 end;
-$;
+$function$;
 create table public.rls_trigger_probe (id integer);
-do $
+do $function$
 begin
   if not (select relrowsecurity from pg_class where oid = 'public.rls_trigger_probe'::regclass) then
     raise exception 'DDL event trigger stopped enabling RLS';
   end if;
 end;
-$;
+$function$;
 drop table public.rls_trigger_probe;
 
 -- Only a trusted server role can verify the 24h result; it is synced to learning.
