@@ -3,22 +3,13 @@ import { chunkText, extractDocument, sha256Hex } from "./parser.ts";
 
 const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
 const BUCKET = "nexus-private-library";
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 
 function response(status: number, body: Record<string, unknown>) {
-  return Response.json(body, { status, headers: corsHeaders });
+  return Response.json(body, { status });
 }
 
-Deno.serve(async (request: Request) => {
-  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+Deno.serve(withSupabase({ auth: "user" }, async (request: Request, context) => {
   if (request.method !== "POST") return response(405, { error: "Método não permitido." });
-
-  const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
-  if (!token) return response(401, { error: "Sessão não informada." });
 
   let documentId = "";
   try {
@@ -31,14 +22,13 @@ Deno.serve(async (request: Request) => {
     return response(400, { error: "Identificador de documento inválido." });
   }
 
-  // O wrapper valida o JWT antes de executar o handler. A identidade vem
-  // exclusivamente das claims verificadas, nunca do corpo enviado pelo cliente.
+  // withSupabase valida o JWT antes de executar este handler.
+  // A identidade vem das claims verificadas, nunca do corpo do cliente.
   const userId = context.userClaims?.id;
   if (!userId) return response(401, { error: "Sessão inválida ou expirada." });
   const admin = context.supabaseAdmin;
 
-  // Atualização condicional reserva o documento uma única vez e restringe a
-  // operação ao proprietário autenticado.
+  // Reserva condicional: somente o proprietário pode iniciar, uma única vez.
   const { data: claimed, error: claimError } = await admin
     .from("nexus_knowledge_documents")
     .update({ status: "processing", extraction_error: null })
