@@ -166,7 +166,7 @@ function Index() {
         label: item.document_title,
         detail: item.passage_text,
         source: item.original_name,
-        page: item.page_number ?? undefined,
+        ...(item.page_number !== null ? { page: item.page_number } : {}),
         timeframe,
       })),
       ...marketEvidence,
