@@ -1,7 +1,7 @@
 import { nexusSupabase } from "@/integrations/supabase/nexusClient";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AuditableAnalysis, Outcome } from "@/lib/nexus-learning";
-import { summarizePattern, type PatternSample } from "@/lib/nexus-learning";
+import { buildMarketEvidenceSnapshot, summarizePattern, type PatternSample } from "@/lib/nexus-learning";
 
 const db = nexusSupabase as unknown as SupabaseClient;
 const BUCKET = "nexus-private-library";
@@ -97,7 +97,7 @@ export async function createAnalysisSnapshot(input: AuditableAnalysis) {
     user_id: user.id,
     symbol: input.symbol,
     timeframe_context: input.timeframes,
-    market_evidence: { reportType: "auditable", evidence: explanation.evidence, marketDataSnapshot: input.marketDataSnapshot ?? null },
+    market_evidence: buildMarketEvidenceSnapshot({ evidence: explanation.evidence, marketDataSnapshot: input.marketDataSnapshot }),
     knowledge_evidence: input.evidence.filter((item) => item.kind === "retrieved_reference"),
     methodology: [],
     findings: input.evidence,
