@@ -341,7 +341,7 @@ function Index() {
                 </div>
                 <section className="mt-4 space-y-3 rounded-xl border border-border bg-background/50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div><b className="text-sm">Dados reais de mercado</b><p className="text-xs text-muted-foreground">Feed público indicativo · sem chave ou assinatura</p></div>
+                    <div><b className="text-sm">Candles indicativos de mercado</b><p className="text-xs text-muted-foreground">Feed público indicativo · sem chave ou assinatura</p></div>
                     <button type="button" className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-50" onClick={() => void handleLoadMarketData()} disabled={marketDataBusy}>{marketDataBusy ? "Buscando..." : "Carregar candles"}</button>
                   </div>
                   <p className="text-xs text-muted-foreground">Fonte biquote. Dados indicativos de terceiros, sem garantia ou SLA; confirme preços e spreads na sua corretora. Apenas candles fechados entram nos cálculos.</p>
