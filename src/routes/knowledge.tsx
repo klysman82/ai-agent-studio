@@ -36,7 +36,9 @@ function KnowledgePage() {
     setUploading(true); setMessage("");
     try {
       const result = await uploadKnowledgeDocument(file);
-      if (result.status === "ready") {
+      if (result.processingError) {
+        setMessage("Arquivo armazenado, mas o processamento não foi concluído: " + result.processingError);
+      } else if (result.status === "ready") {
         setMessage("Arquivo enviado e texto extraído. Os trechos já estão privados na biblioteca.");
       } else if (result.status === "failed") {
         setMessage("Arquivo armazenado, mas não foi possível extrair o texto: " + (result.processingError ?? "formato ainda não suportado."));
@@ -68,7 +70,7 @@ function KnowledgePage() {
 
       <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
         <ShieldCheck className="mt-0.5 shrink-0 text-primary" size={20}/>
-        <div><b className="text-sm">Armazenamento privado</b><p className="mt-1 text-sm text-muted-foreground">Os arquivos ficam em bucket privado, separados por usuário. Não envie documentos protegidos por direitos autorais sem autorização. Limite atual: 50 MB por arquivo.</p></div>
+        <div><b className="text-sm">Armazenamento privado</b><p className="mt-1 text-sm text-muted-foreground">Os arquivos ficam em bucket privado, separados por usuário. Não envie documentos protegidos por direitos autorais sem autorização. Limite de extração: 20 MB por arquivo (o armazenamento privado aceita até 50 MB).</p></div>
       </div>
 
       {message && <p role="status" className="rounded-lg border border-border p-3 text-sm">{message}</p>}
