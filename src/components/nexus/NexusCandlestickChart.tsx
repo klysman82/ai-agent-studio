@@ -1,11 +1,13 @@
 import type { MarketCandle } from "@/lib/market-data/types";
 import type { TechnicalAnalysis } from "@/lib/nexus-technical";
+import type { SMCAnalysis } from "@/lib/nexus-smc";
 
 type Props = {
   candles: MarketCandle[];
   analysis: TechnicalAnalysis;
   symbol: string;
   timeframe: string;
+  smc?: SMCAnalysis | null;
 };
 
 const WIDTH = 1000;
@@ -23,7 +25,7 @@ function priceText(price: number, symbol: string) {
   return price.toFixed(digits);
 }
 
-export function NexusCandlestickChart({ candles, analysis, symbol, timeframe }: Props) {
+export function NexusCandlestickChart({ candles, analysis, symbol, timeframe, smc }: Props) {
   if (!candles.length) return null;
 
   const plotWidth = WIDTH - LEFT - RIGHT;
@@ -33,6 +35,10 @@ export function NexusCandlestickChart({ candles, analysis, symbol, timeframe }: 
     ...rawPrices,
     ...analysis.levels.map((level) => level.price),
     ...analysis.trendlines.flatMap((line) => line.points.map((point) => point.price)),
+    ...(smc?.fairValueGaps ?? []).flatMap((zone) => [zone.low, zone.high]),
+    ...(smc?.orderBlocks ?? []).flatMap((zone) => [zone.low, zone.high]),
+    ...(smc?.structureBreaks ?? []).map((event) => event.level),
+    ...(smc?.liquiditySweeps ?? []).map((event) => event.wickExtreme),
   ];
   const rawMin = Math.min(...allPrices);
   const rawMax = Math.max(...allPrices);
@@ -71,6 +77,31 @@ export function NexusCandlestickChart({ candles, analysis, symbol, timeframe }: 
             </g>
           ))}
 
+          {(smc?.fairValueGaps ?? []).map((zone, index) => (
+            <rect
+              key={"fvg-" + zone.time + "-" + index}
+              x={xAt(zone.index)}
+              y={yAt(zone.high)}
+              width={Math.max(1, WIDTH - RIGHT - xAt(zone.index))}
+              height={Math.max(1, yAt(zone.low) - yAt(zone.high))}
+              className={zone.direction === "bullish" ? "fill-sky-400 stroke-sky-400" : "fill-orange-400 stroke-orange-400"}
+              fillOpacity="0.12"
+              strokeDasharray={zone.status === "active" ? "none" : "4 3"}
+            />
+          ))}
+          {(smc?.orderBlocks ?? []).map((zone, index) => (
+            <rect
+              key={"ob-" + zone.time + "-" + index}
+              x={xAt(zone.index)}
+              y={yAt(zone.high)}
+              width={Math.max(1, WIDTH - RIGHT - xAt(zone.index))}
+              height={Math.max(1, yAt(zone.low) - yAt(zone.high))}
+              className={zone.direction === "bullish" ? "fill-violet-400 stroke-violet-400" : "fill-amber-400 stroke-amber-400"}
+              fillOpacity="0.10"
+              strokeDasharray={zone.status === "active" ? "none" : "4 3"}
+            />
+          ))}
+
           {analysis.levels.map((level, index) => (
             <g key={`level-${index}`}>
               <line
@@ -90,6 +121,19 @@ export function NexusCandlestickChart({ candles, analysis, symbol, timeframe }: 
               >
                 {level.kind === "support" ? "S" : "R"} {priceText(level.price, symbol)} · {level.touches}
               </text>
+            </g>
+          ))}
+
+          {(smc?.structureBreaks ?? []).map((event, index) => (
+            <g key={"break-" + event.time + "-" + index}>
+              <line x1={xAt(event.index)} x2={WIDTH - RIGHT} y1={yAt(event.level)} y2={yAt(event.level)} className={event.direction === "bullish" ? "stroke-emerald-300" : "stroke-rose-300"} strokeWidth="1" strokeDasharray="3 4" />
+              <text x={xAt(event.index) + 4} y={yAt(event.level) - 7} className={event.direction === "bullish" ? "fill-emerald-300 text-[11px]" : "fill-rose-300 text-[11px]"}>{event.kind}</text>
+            </g>
+          ))}
+          {(smc?.liquiditySweeps ?? []).map((event, index) => (
+            <g key={"sweep-" + event.time + "-" + index}>
+              <circle cx={xAt(event.index)} cy={yAt(event.wickExtreme)} r="5" className={event.side === "buy_side" ? "fill-rose-300" : "fill-emerald-300"} />
+              <text x={xAt(event.index) + 6} y={yAt(event.wickExtreme) - 6} className="fill-current text-[10px]">{event.side === "buy_side" ? "BSL" : "SSL"}</text>
             </g>
           ))}
 
@@ -142,6 +186,7 @@ export function NexusCandlestickChart({ candles, analysis, symbol, timeframe }: 
         <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-rose-400" /> Candle de baixa / resistência</span>
         <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-sky-400" /> Linha de tendência</span>
         <span>Estrutura: {analysis.marketStructure}</span>
+        {smc && <span>SMC: {smc.structureBreaks.length} BOS/CHOCH · {smc.fairValueGaps.length} FVG · {smc.orderBlocks.length} OB · {smc.liquiditySweeps.length} sweeps</span>}
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground">Visualização técnica calculada sobre dados indicativos. Confirme níveis e preços na corretora; este gráfico não é uma cotação oficial nem uma recomendação de operação.</p>
     </section>
