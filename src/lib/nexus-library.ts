@@ -97,7 +97,7 @@ export async function createAnalysisSnapshot(input: AuditableAnalysis) {
     user_id: user.id,
     symbol: input.symbol,
     timeframe_context: input.timeframes,
-    market_evidence: { reportType: "auditable", evidence: explanation.evidence },
+    market_evidence: { reportType: "auditable", evidence: explanation.evidence, marketDataSnapshot: input.marketDataSnapshot ?? null },
     knowledge_evidence: input.evidence.filter((item) => item.kind === "retrieved_reference"),
     methodology: [],
     findings: input.evidence,
@@ -135,7 +135,7 @@ export async function recordAnalysisOutcome(input: {
 export async function listAnalysisHistory() {
   await requireUser();
   const { data, error } = await db.from("nexus_analysis_runs")
-    .select("id,symbol,decision,decision_rationale,created_at,engine_version,ruleset_version,nexus_analysis_outcomes(outcome,outcome_source,is_verified,review_horizon,reviewed_at)")
+    .select("id,symbol,decision,decision_rationale,created_at,engine_version,ruleset_version,market_evidence,nexus_analysis_outcomes(outcome,outcome_source,is_verified,review_horizon,reviewed_at)")
     .order("created_at", { ascending: false }).limit(100);
   if (error) throw error;
   return data;
