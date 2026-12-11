@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { NexusCandlestickChart } from "@/components/nexus/NexusCandlestickChart";
 import type { MarketCandle } from "@/lib/market-data/types";
 import type { TechnicalAnalysis } from "@/lib/nexus-technical";
+import type { SMCAnalysis } from "@/lib/nexus-smc";
 
 const candles: MarketCandle[] = [
   { time: 1_700_000_000_000, open: 1.1, high: 1.3, low: 1.0, close: 1.2, volume: null },
@@ -25,13 +26,24 @@ const analysis: TechnicalAnalysis = {
   warnings: [],
 };
 
+const smc: SMCAnalysis = {
+  structureBreaks: [{ kind: "BOS", direction: "bullish", index: 2, time: candles[2]!.time, level: 1.2, brokenSwingTime: candles[1]!.time }],
+  liquiditySweeps: [{ side: "buy_side", index: 3, time: candles[3]!.time, level: 1.4, wickExtreme: 1.5 }],
+  fairValueGaps: [{ kind: "FVG", direction: "bullish", index: 2, time: candles[2]!.time, low: 1.1, high: 1.2, status: "active" }],
+  orderBlocks: [{ kind: "ORDER_BLOCK", direction: "bullish", index: 1, time: candles[1]!.time, low: 1.1, high: 1.4, status: "active", relatedBreakTime: candles[2]!.time }],
+  warnings: [],
+};
+
 describe("NEXUS candlestick chart", () => {
   it("renders candles, support level, swing points and trendline overlays", () => {
-    render(<NexusCandlestickChart candles={candles} analysis={analysis} symbol="EURUSD" timeframe="H1" />);
+    render(<NexusCandlestickChart candles={candles} analysis={analysis} symbol="EURUSD" timeframe="H1" smc={smc} />);
     expect(screen.getByRole("img", { name: /Gráfico de candles de EURUSD/ })).toBeTruthy();
     expect(screen.getByText(/S 1\.00000 · 2/)).toBeTruthy();
     expect(screen.getByText(/Linha de tendência/)).toBeTruthy();
     expect(screen.getByText(/Estrutura: uptrend/)).toBeTruthy();
+    expect(screen.getByText("BOS")).toBeTruthy();
+    expect(screen.getByText("BSL")).toBeTruthy();
+    expect(screen.getByText(/SMC: 1 BOS\\/CHOCH · 1 FVG · 1 OB · 1 sweeps/)).toBeTruthy();
   });
 
   it("does not render without candles", () => {
