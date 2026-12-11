@@ -33,6 +33,7 @@ describe("NEXUS custom indicator definitions", () => {
   it("summarizes the latest value without losing the full series", () => {
     const result = summarizeCustomIndicator("SMA 5", { kind: "SMA", period: 5, source: "close" }, candles);
     expect(result.name).toBe("SMA 5");
+    expect(result.expression).toBe("SMA(close, 5)");
     expect(result.latestValue).toBe(18);
     expect(result.values).toHaveLength(20);
   });
