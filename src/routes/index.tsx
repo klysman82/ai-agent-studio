@@ -463,6 +463,12 @@ function Index() {
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">RSI 14</span><b className="mt-1 block">{technicalResult.indicators[technicalResult.indicators.length - 1]?.rsi14?.toFixed(2) ?? "—"}</b></div>
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">ATR 14</span><b className="mt-1 block">{technicalResult.indicators[technicalResult.indicators.length - 1]?.atr14?.toFixed(5) ?? "—"}</b></div>
                   </div>}
+                  {smcResult && <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                    <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">BOS / CHOCH</span><b className="mt-1 block">{smcResult.structureBreaks.length}</b></div>
+                    <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">Liquidez</span><b className="mt-1 block">{smcResult.liquiditySweeps.length} varreduras</b></div>
+                    <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">FVG</span><b className="mt-1 block">{smcResult.fairValueGaps.length}</b></div>
+                    <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">Order Blocks</span><b className="mt-1 block">{smcResult.orderBlocks.length}</b></div>
+                  </div>}
                   {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} smc={smcResult} />}
                   <p className="text-[11px] text-muted-foreground">Market data by <a href="https://biquote.io" target="_blank" rel="noreferrer" className="underline">biquote</a> · volume não disponível pode aparecer como ausente.</p>
                 </section>
