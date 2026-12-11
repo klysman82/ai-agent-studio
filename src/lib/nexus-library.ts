@@ -281,3 +281,61 @@ export async function deleteCustomIndicator(indicatorId: string): Promise<void> 
     .eq("user_id", userData.user.id);
   if (error) throw error;
 }
+
+
+export async function listChartAnnotations(symbol: string, timeframe: string): Promise<ChartAnnotationRecord[]> {
+  const context = validateAnnotationContext(symbol, timeframe);
+  const user = await requireUser();
+  const { data, error } = await db
+    .from("nexus_chart_annotations")
+    .select("id,symbol,timeframe,annotation,source,created_at,updated_at")
+    .eq("user_id", user.id)
+    .eq("symbol", context.symbol)
+    .eq("timeframe", context.timeframe)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map((row) => ({
+    ...row,
+    annotation: validateChartAnnotation(row.annotation),
+    source: row.source === "system" ? "system" as const : "manual" as const,
+    timeframe: context.timeframe,
+  })) as ChartAnnotationRecord[];
+}
+
+export async function createChartAnnotation(
+  symbol: string,
+  timeframe: string,
+  annotation: ChartAnnotation,
+): Promise<ChartAnnotationRecord> {
+  const context = validateAnnotationContext(symbol, timeframe);
+  const normalizedAnnotation = validateChartAnnotation(annotation);
+  const user = await requireUser();
+  const { data, error } = await db
+    .from("nexus_chart_annotations")
+    .insert({
+      user_id: user.id,
+      symbol: context.symbol,
+      timeframe: context.timeframe,
+      annotation: normalizedAnnotation,
+      source: "manual",
+    })
+    .select("id,symbol,timeframe,annotation,source,created_at,updated_at")
+    .single();
+  if (error) throw error;
+  return {
+    ...data,
+    annotation: validateChartAnnotation(data.annotation),
+    source: "manual",
+    timeframe: context.timeframe,
+  } as ChartAnnotationRecord;
+}
+
+export async function deleteChartAnnotation(annotationId: string): Promise<void> {
+  const user = await requireUser();
+  const { error } = await db
+    .from("nexus_chart_annotations")
+    .delete()
+    .eq("id", annotationId)
+    .eq("user_id", user.id);
+  if (error) throw error;
+}
