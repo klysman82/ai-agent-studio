@@ -151,6 +151,7 @@ jobs:
           src/lib/nexus-library.ts
           src/integrations/supabase/nexusClient.ts
           src/components/nexus/NexusAuthGate.tsx
+          src/components/nexus/TradingViewChart.tsx
           src/routes/index.tsx
           src/routes/audit.tsx
           src/routes/knowledge.tsx
