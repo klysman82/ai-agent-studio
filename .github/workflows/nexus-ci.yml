@@ -85,7 +85,7 @@ jobs:
           grant usage on schema storage to authenticated, service_role;
           grant execute on function storage.foldername(text) to authenticated, service_role;
           create function public.rls_auto_enable() returns event_trigger
-            language plpgsql security definer set search_path = pg_catalog as $
+            language plpgsql security definer set search_path = pg_catalog as $function$
           declare cmd record; tbl name;
           begin
             for cmd in select * from pg_event_trigger_ddl_commands()
@@ -98,7 +98,7 @@ jobs:
               end if;
             end loop;
           end;
-          $;
+          $function$;
           create event trigger ensure_rls on ddl_command_end
             when tag in ('CREATE TABLE','CREATE TABLE AS','SELECT INTO')
             execute function public.rls_auto_enable();
