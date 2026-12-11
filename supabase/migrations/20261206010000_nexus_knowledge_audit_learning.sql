@@ -267,9 +267,19 @@ create trigger nexus_outcome_sync_patterns
 after insert or update on public.nexus_analysis_outcomes
 for each row execute function public.nexus_sync_pattern_outcome();
 
--- Trigger-only function: prevent direct invocation by API roles.
+-- Trigger-only functions: prevent direct invocation by API roles.
 revoke all on function public.nexus_sync_pattern_outcome() from public, anon, authenticated;
 revoke all on function public.nexus_validate_learning_proposal() from public, anon, authenticated;
+
+-- The existing project-level DDL event trigger must remain callable by PostgreSQL,
+-- but must not be exposed as an RPC to anonymous or signed-in API clients.
+do $
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end;
+$;
 
 -- Explicit Data API grants are required for tables created after Supabase's
 -- 2026-10-30 exposure change. No anonymous access is granted.
