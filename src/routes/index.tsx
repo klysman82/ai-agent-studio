@@ -142,6 +142,8 @@ function Index() {
     setMarketDataBusy(true);
     setMarketDataMessage("Buscando candles de H4, H1, M15 e M5...");
     setTechnicalResult(null);
+    setSmcResult(null);
+    setCustomIndicatorResults([]);
     setMarketCandles([]);
     setMarketDataResult(null);
     setMultiTimeframeResult(null);
