@@ -39,13 +39,15 @@ export interface AuditableAnalysis {
   engineVersion: string;
   rulesetVersion: string;
   marketDataSnapshot?: MarketDataSnapshot;
+  marketDataSnapshots?: MarketDataSnapshot[];
 }
 
-export function buildMarketEvidenceSnapshot(input: Pick<AuditableAnalysis, "evidence" | "marketDataSnapshot">) {
+export function buildMarketEvidenceSnapshot(input: Pick<AuditableAnalysis, "evidence" | "marketDataSnapshot" | "marketDataSnapshots">) {
   return {
     reportType: "auditable" as const,
     evidence: input.evidence,
     marketDataSnapshot: input.marketDataSnapshot ?? null,
+    marketDataSnapshots: input.marketDataSnapshots ?? [],
   };
 }
 

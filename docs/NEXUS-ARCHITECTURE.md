@@ -12,6 +12,7 @@ A modular research and decision-support workspace for financial markets, initial
 - Deterministic SMA20, EMA20, RSI14, ATR14, swing, support/resistance, trendline and structure calculations on validated closed candles.
 - NEXUS SVG candlestick chart that plots those candles, swing points, support/resistance levels and trendline overlays.
 - Each audit snapshot stores the full normalized OHLC series plus provider identity, quality, fetch/data timestamps and warnings in the RLS-protected market-evidence JSONB field; audit history displays the source and latest five-candle sample.
+- Deterministic H4/H1/M15/M5 analysis compares macro and micro structure bias, records all four series and always keeps the decision at AGUARDAR.
 - Private PostgreSQL full-text knowledge retrieval with per-user isolation and document/page citations.
 - No fabricated prices, candles, volume, indicators, news, alerts, entries, stops, or targets.
 - No broker credentials, order routing, or automatic execution.
@@ -57,10 +58,11 @@ These contracts are an architectural foundation, not proof that every module alr
 1. Validate the indicative feed against the actual broker and add an independently sourced fallback where permitted.
 2. Add persistent candle caching and automated multi-timeframe aggregation with gap detection.
 3. Add user-editable annotations for structure, liquidity, Order Blocks and Fair Value Gaps, plus persistence and chart-drawing tools. Current support/resistance and trendline overlays are calculated automatically but are not manually editable.
-4. Add OCR for scanned PDFs and images, then optional vector embeddings if a genuinely free and maintainable local model is selected.
-5. Add an AI interpretation layer only after a cost-free, privacy-safe runtime is selected and evaluated; no paid API is enabled by default.
-6. Add alerts, watchlists and continuous monitoring with user-configured cooldowns and delivery channels.
-7. Add optional TradingView/broker integrations, starting read-only and demo-first. Any order execution must be a separate, explicitly authorized phase with safeguards.
+4. Add full Smart Money Concepts event detection (BOS/CHOCH/MSS, liquidity sweeps, Order Blocks and Fair Value Gaps) with deterministic tests, then improve multi-timeframe confluence beyond trend-structure alignment.
+5. Add OCR for scanned PDFs and images, then optional vector embeddings if a genuinely free and maintainable local model is selected.
+6. Add an AI interpretation layer only after a cost-free, privacy-safe runtime is selected and evaluated; no paid API is enabled by default.
+7. Add alerts, watchlists and continuous monitoring with user-configured cooldowns and delivery channels.
+8. Add optional TradingView/broker integrations, starting read-only and demo-first. Any order execution must be a separate, explicitly authorized phase with safeguards.
 
 ## Security and reliability
 - Never put API keys or broker secrets in browser code or public Git history.

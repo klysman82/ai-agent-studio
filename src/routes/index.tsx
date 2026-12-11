@@ -9,6 +9,7 @@ import { fetchBiquoteCandles } from "@/lib/market-data/biquote";
 import type { MarketCandle, MarketDataResult, MarketTimeframe } from "@/lib/market-data/types";
 import { analyzeTechnicalMarket, type TechnicalAnalysis } from "@/lib/nexus-technical";
 import { NexusCandlestickChart } from "@/components/nexus/NexusCandlestickChart";
+import { analyzeMultiTimeframe, type MultiTimeframeAnalysis } from "@/lib/nexus-multitimeframe";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, Check, ClipboardList,
@@ -75,7 +76,10 @@ function Index() {
   const [marketDataMessage, setMarketDataMessage] = useState("");
   const [marketCandles, setMarketCandles] = useState<MarketCandle[]>([]);
   const [marketDataResult, setMarketDataResult] = useState<MarketDataResult<MarketCandle[]> | null>(null);
+  const [marketCandlesTimeframe, setMarketCandlesTimeframe] = useState<MarketTimeframe>("H4");
   const [technicalResult, setTechnicalResult] = useState<TechnicalAnalysis | null>(null);
+  const [multiTimeframeResult, setMultiTimeframeResult] = useState<MultiTimeframeAnalysis | null>(null);
+  const [multiTimeframeSnapshots, setMultiTimeframeSnapshots] = useState<MarketDataSnapshot[]>([]);
   const [balance, setBalance] = useState("");
   const [riskPercent, setRiskPercent] = useState("1");
   const [stopPips, setStopPips] = useState("20");
@@ -99,6 +103,8 @@ function Index() {
     setTechnicalResult(null);
     setMarketCandles([]);
     setMarketDataResult(null);
+    setMultiTimeframeResult(null);
+    setMultiTimeframeSnapshots([]);
     try {
       const result = await fetchBiquoteCandles({
         symbol,
@@ -107,12 +113,61 @@ function Index() {
       });
       const analysis = analyzeTechnicalMarket(result.data);
       setMarketCandles(result.data);
+      setMarketCandlesTimeframe(timeframe as MarketTimeframe);
       setMarketDataResult(result);
       setTechnicalResult(analysis);
       setMarketDataMessage(result.data.length + " candles fechados recebidos de " + result.providerName + ". Qualidade: não verificada.");
     } catch (error) {
       setMarketDataResult(null);
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar os candles.");
+    } finally {
+      setMarketDataBusy(false);
+    }
+  };
+
+  const handleLoadMultiTimeframe = async () => {
+    const frames: MarketTimeframe[] = ["H4", "H1", "M15", "M5"];
+    setMarketDataBusy(true);
+    setMarketDataMessage("Buscando candles de H4, H1, M15 e M5...");
+    setTechnicalResult(null);
+    setMarketCandles([]);
+    setMarketDataResult(null);
+    setMultiTimeframeResult(null);
+    setMultiTimeframeSnapshots([]);
+    try {
+      const results = await Promise.all(frames.map((frame) => fetchBiquoteCandles({
+        symbol,
+        timeframe: frame,
+        limit: 300,
+      })));
+      const analyses = results.map((result, index) => ({
+        timeframe: frames[index]!,
+        analysis: analyzeTechnicalMarket(result.data),
+        candleCount: result.data.length,
+      }));
+      const combined = analyzeMultiTimeframe(analyses);
+      const snapshots: MarketDataSnapshot[] = results.map((result, index) => ({
+        symbol,
+        timeframe: frames[index]!,
+        providerId: result.providerId,
+        providerName: result.providerName,
+        quality: result.quality,
+        fetchedAt: result.fetchedAt,
+        dataTimestamp: result.dataTimestamp,
+        warnings: result.warnings,
+        candles: result.data.map((candle) => ({ ...candle })),
+      }));
+      setMultiTimeframeResult(combined);
+      setMultiTimeframeSnapshots(snapshots);
+      setMarketCandles(results[0]!.data);
+      setMarketCandlesTimeframe("H4");
+      setTechnicalResult(analyses[0]!.analysis);
+      setMarketDataResult(results[0]!);
+      setMarketDataMessage("Quatro períodos carregados. A fonte continua indicativa e não verificada pela corretora.");
+    } catch (error) {
+      setMultiTimeframeResult(null);
+      setMultiTimeframeSnapshots([]);
+      setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar todos os períodos.");
     } finally {
       setMarketDataBusy(false);
     }
@@ -136,27 +191,28 @@ function Index() {
       setKnowledgeEvidence([]);
       setKnowledgeSearchMessage("Digite pelo menos dois caracteres para consultar a biblioteca.");
     }
-    const marketEvidence: EvidenceItem[] = technicalResult && marketCandles.length > 0 ? [
+    const marketEvidence: EvidenceItem[] = [
+      ...(technicalResult && marketCandles.length > 0 ? [
       {
-        id: "market-feed-" + symbol.toUpperCase() + "-" + timeframe,
-        kind: "market_fact",
+        id: "market-feed-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
+        kind: "market_fact" as const,
         label: "Candles fechados recebidos do feed indicativo",
         detail: marketCandles.length + " candles OHLC validados; fonte biquote; qualidade desconhecida e preços não garantidos pela corretora.",
         source: "biquote · https://biquote.io",
-        timeframe,
+        timeframe: marketCandlesTimeframe,
         timestamp: new Date(marketCandles[marketCandles.length - 1]!.time).toISOString(),
       },
       {
-        id: "market-structure-" + symbol.toUpperCase() + "-" + timeframe,
-        kind: "calculation",
+        id: "market-structure-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
+        kind: "calculation" as const,
         label: "Estrutura técnica calculada",
         detail: technicalResult.marketStructure,
         source: "NEXUS Technical Engine",
-        timeframe,
+        timeframe: marketCandlesTimeframe,
       },
       {
-        id: "market-indicators-" + symbol.toUpperCase() + "-" + timeframe,
-        kind: "calculation",
+        id: "market-indicators-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
+        kind: "calculation" as const,
         label: "Indicadores técnicos calculados",
         detail: [
           "SMA20: " + (technicalResult.indicators[technicalResult.indicators.length - 1]?.sma20?.toString() ?? "indisponível"),
@@ -165,19 +221,28 @@ function Index() {
           "ATR14: " + (technicalResult.indicators[technicalResult.indicators.length - 1]?.atr14?.toString() ?? "indisponível"),
         ].join("; "),
         source: "NEXUS Technical Engine",
-        timeframe,
+        timeframe: marketCandlesTimeframe,
       },
       {
-        id: "market-levels-" + symbol.toUpperCase() + "-" + timeframe,
-        kind: "calculation",
+        id: "market-levels-" + symbol.toUpperCase() + "-" + marketCandlesTimeframe,
+        kind: "calculation" as const,
         label: "Regiões de suporte e resistência",
         detail: technicalResult.levels.length
           ? technicalResult.levels.map((level) => level.kind + " " + level.price + " (" + level.touches + " toques)").join("; ")
           : "Nenhuma região com o mínimo de toques foi identificada.",
         source: "NEXUS Technical Engine",
-        timeframe,
+        timeframe: marketCandlesTimeframe,
       },
-    ] : [];
+    ] : []),
+      ...(multiTimeframeResult ? [{
+        id: "market-mtf-" + symbol.toUpperCase(),
+        kind: "calculation" as const,
+        label: "Alinhamento multi-timeframe H4/H1/M15/M5",
+        detail: "Macro: " + multiTimeframeResult.macroBias + "; micro: " + multiTimeframeResult.microBias + "; geral: " + multiTimeframeResult.overallBias + ". Decisão: AGUARDAR.",
+        source: "NEXUS Multi-Timeframe Engine",
+        timeframe: "H4/H1/M15/M5",
+      }] : []),
+    ];
     const evidence: EvidenceItem[] = [
       ...(Object.keys(criteriaLabels) as Criteria[])
         .filter((key) => checked[key])
@@ -203,20 +268,22 @@ function Index() {
       const savedAnalysis = await createAnalysisSnapshot({
         symbol,
         decision: "AGUARDAR",
-        rationale: evaluation.summary + " A decisão permanece AGUARDAR; o feed disponível é indicativo, não verificado pela corretora, e não substitui uma validação independente." + (retrievedEvidence.length ? " Foram recuperadas " + retrievedEvidence.length + " referências da biblioteca privada; elas são contexto documental, não confirmação de mercado." : ""),
-        timeframes: [timeframe],
+        rationale: evaluation.summary + " A decisão permanece AGUARDAR; o feed disponível é indicativo, não verificado pela corretora, e não substitui uma validação independente." + (multiTimeframeResult ? " Alinhamento multi-timeframe: macro " + multiTimeframeResult.macroBias + ", micro " + multiTimeframeResult.microBias + ", geral " + multiTimeframeResult.overallBias + "." : "") + (retrievedEvidence.length ? " Foram recuperadas " + retrievedEvidence.length + " referências da biblioteca privada; elas são contexto documental, não confirmação de mercado." : ""),
+        timeframes: multiTimeframeSnapshots.length ? multiTimeframeSnapshots.map((snapshot) => snapshot.timeframe) : [timeframe],
         evidence,
         opposingEvidence: [],
         limitations: [
           "Checklist informado manualmente pelo usuário.",
           ...(marketCandles.length ? ["Candles de fonte externa indicativa, qualidade desconhecida e não verificados pela corretora."] : ["Nenhum candle real foi carregado nesta análise."]),
           ...(technicalResult ? [] : ["Indicadores e estrutura técnica não foram calculados porque nenhum candle foi carregado."]),
+          ...(multiTimeframeResult ? multiTimeframeResult.warnings : []),
           "Nenhuma entrada ou alvo foi calculado.",
           ...(knowledgeQuestion.trim().length >= 2 && retrievedEvidence.length === 0 ? ["A consulta à biblioteca não retornou trechos utilizáveis ou a busca estava indisponível."] : []),
         ],
-        ...(marketDataResult ? { marketDataSnapshot: {
+        ...(multiTimeframeSnapshots.length ? { marketDataSnapshots: multiTimeframeSnapshots } : {}),
+        ...(multiTimeframeSnapshots.length === 0 && marketDataResult ? { marketDataSnapshot: {
           symbol,
-          timeframe,
+          timeframe: marketCandlesTimeframe,
           providerId: marketDataResult.providerId,
           providerName: marketDataResult.providerName,
           quality: marketDataResult.quality,
@@ -352,23 +419,33 @@ function Index() {
               <section className="nexus-panel analyzer-panel">
                 <div className="panel-heading"><div><h3>Configuração da análise</h3><p>Preencha os dados observados no gráfico. O sistema não presume informações ausentes.</p></div><span className="panel-step">01 — INPUT</span></div>
                 <div className="analyzer-fields">
-                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); }} placeholder="Ex.: EURUSD" />
-                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
+                  <Field label="Ativo / par" value={symbol} onChange={(value) => { setSymbol(value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); }} placeholder="Ex.: EURUSD" />
+                  <label className="nexus-field"><span>Timeframe de referência</span><select value={timeframe} onChange={(event) => { setTimeframe(event.target.value); setTechnicalResult(null); setMarketCandles([]); setMarketDataResult(null); setMultiTimeframeResult(null); setMultiTimeframeSnapshots([]); }}>{["H4","H1","M15","M5","M1","D1"].map((item) => <option key={item}>{item}</option>)}</select></label>
                 </div>
                 <section className="mt-4 space-y-3 rounded-xl border border-border bg-background/50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div><b className="text-sm">Candles indicativos de mercado</b><p className="text-xs text-muted-foreground">Feed público indicativo · sem chave ou assinatura</p></div>
-                    <button type="button" className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-50" onClick={() => void handleLoadMarketData()} disabled={marketDataBusy}>{marketDataBusy ? "Buscando..." : "Carregar candles"}</button>
+                    <div className="flex flex-wrap gap-2"><button type="button" className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-50" onClick={() => void handleLoadMarketData()} disabled={marketDataBusy}>{marketDataBusy ? "Buscando..." : "Carregar período"}</button><button type="button" className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm disabled:opacity-50" onClick={() => void handleLoadMultiTimeframe()} disabled={marketDataBusy}>{marketDataBusy ? "Buscando 4 períodos..." : "Analisar H4/H1/M15/M5"}</button></div>
                   </div>
                   <p className="text-xs text-muted-foreground">Fonte biquote. Dados indicativos de terceiros, sem garantia ou SLA; confirme preços e spreads na sua corretora. Apenas candles fechados entram nos cálculos.</p>
                   {marketDataMessage && <p className="text-sm" role="status">{marketDataMessage}</p>}
+                  {multiTimeframeResult && <div className="space-y-3 rounded-lg border border-border p-3">
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div><span className="text-muted-foreground">Viés macro</span><b className="block">{multiTimeframeResult.macroBias}</b></div>
+                      <div><span className="text-muted-foreground">Viés micro</span><b className="block">{multiTimeframeResult.microBias}</b></div>
+                      <div><span className="text-muted-foreground">Resultado</span><b className="block">{multiTimeframeResult.overallBias}</b></div>
+                    </div>
+                    <div className="overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="pr-3 text-left">Período</th><th className="pr-3 text-left">Estrutura</th><th className="pr-3 text-left">Viés</th><th className="pr-3 text-left">RSI 14</th><th className="text-left">Candles</th></tr></thead><tbody>{multiTimeframeResult.rows.map((row) => <tr key={row.timeframe}><td className="pr-3 py-1">{row.timeframe}</td><td className="pr-3 py-1">{row.structure}</td><td className="pr-3 py-1">{row.bias}</td><td className="pr-3 py-1">{row.rsi14?.toFixed(2) ?? "—"}</td><td className="py-1">{row.candleCount}</td></tr>)}</tbody></table></div>
+                    {multiTimeframeResult.warnings.map((warning) => <p key={warning} className="text-xs text-muted-foreground">{warning}</p>)}
+                    <p className="text-xs font-medium">Decisão do motor: AGUARDAR · sem sinal automático.</p>
+                  </div>}
                   {technicalResult && <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">Estrutura</span><b className="mt-1 block">{technicalResult.marketStructure}</b></div>
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">Candles</span><b className="mt-1 block">{marketCandles.length}</b></div>
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">RSI 14</span><b className="mt-1 block">{technicalResult.indicators[technicalResult.indicators.length - 1]?.rsi14?.toFixed(2) ?? "—"}</b></div>
                     <div className="rounded-md border border-border p-2"><span className="text-muted-foreground">ATR 14</span><b className="mt-1 block">{technicalResult.indicators[technicalResult.indicators.length - 1]?.atr14?.toFixed(5) ?? "—"}</b></div>
                   </div>}
-                  {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={timeframe} />}
+                  {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} />}
                   <p className="text-[11px] text-muted-foreground">Market data by <a href="https://biquote.io" target="_blank" rel="noreferrer" className="underline">biquote</a> · volume não disponível pode aparecer como ausente.</p>
                 </section>
                 <div className="nexus-subheading"><span>Direção em avaliação</span><small>Não representa recomendação</small></div>

@@ -87,6 +87,9 @@ describe("NEXUS market evidence snapshots", () => {
     expect(evidence.reportType).toBe("auditable");
     expect(evidence.marketDataSnapshot).toEqual(snapshot);
     expect(evidence.marketDataSnapshot?.candles).toHaveLength(2);
+    const multi = buildMarketEvidenceSnapshot({ evidence: [], marketDataSnapshots: [snapshot, { ...snapshot, timeframe: "M15" }] });
+    expect(multi.marketDataSnapshots).toHaveLength(2);
+    expect(multi.marketDataSnapshots[1]?.timeframe).toBe("M15");
   });
 
   it("marks missing market data explicitly instead of inventing a snapshot", () => {
