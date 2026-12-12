@@ -48,6 +48,14 @@ begin
     1.085, 1.084, 'biquote-indicative', 'unknown', 'Alerta informativo de teste.'
   ) returning id into v_alert_id;
 
+  if not exists (select 1 from public.nexus_alerts where id = v_alert_id) then
+    raise exception 'Alert owner cannot read their own alert';
+  end if;
+  if has_table_privilege('authenticated', 'public.nexus_alerts', 'UPDATE')
+    or has_table_privilege('authenticated', 'public.nexus_alerts', 'DELETE') then
+    raise exception 'Authenticated clients can mutate immutable alert history';
+  end if;
+
   -- Duplicate events for the same user, symbol, candle and condition are rejected.
   begin
     insert into public.nexus_alerts (
