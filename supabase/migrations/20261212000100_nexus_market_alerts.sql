@@ -13,7 +13,7 @@ create table if not exists public.nexus_alerts (
   title text not null check (length(title) between 1 and 120),
   rationale text not null check (length(rationale) between 1 and 1000),
   close numeric not null check (close > 0),
-  indicator_value numeric not null check (indicator_value > 0),
+  indicator_value numeric not null check (indicator_value >= 0),
   provider text not null check (provider = 'biquote-indicative'),
   quality text not null check (quality = 'unknown'),
   disclaimer text not null check (length(disclaimer) between 1 and 500),
