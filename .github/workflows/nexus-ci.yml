@@ -16,6 +16,7 @@ on:
       - feature/nexus-audit-learning-library-rebased
       - feature/nexus-knowledge-retrieval-integration
       - feature/nexus-biquote-market-data
+      - feature/nexus-native-market-alerts
       - fix/nexus-migration-history-alignment
 
 permissions:
