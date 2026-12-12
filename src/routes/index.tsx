@@ -567,7 +567,7 @@ function Index() {
                     <Module name="Calculadora de risco" status="Disponível" done />
                     <Module name="Dados de mercado indicativos" status="Sob demanda" />
                     <Module name="Análise por IA / LLM" status="A configurar" />
-                    <Module name="Alertas e monitoramento" status="Fase futura" />
+                    <Module name="Alertas técnicos do NEXUS" status="Sob demanda" done />
                     <Module name="Integração TradingView / corretora" status="Fase futura" />
                   </div>
                 </section>
