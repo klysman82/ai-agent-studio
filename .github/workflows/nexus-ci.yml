@@ -133,7 +133,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211002809_nexus_foreign_key_indexes.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211145910_nexus_remove_redundant_indicator_index.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211223942_nexus_knowledge_full_text_search.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261212000100_nexus_market_alerts.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261212025116_20261212000100_nexus_market_alerts.sql
 
       - name: Test database isolation and learning integrity
         env:
