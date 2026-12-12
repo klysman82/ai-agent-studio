@@ -14,6 +14,7 @@ do $$
 declare
   v_analysis_id uuid;
   v_document_id uuid;
+  v_alert_id uuid;
   v_error text;
 begin
   insert into storage.objects (bucket_id, name)
@@ -37,6 +38,30 @@ begin
   ) values (
     v_analysis_id, auth.uid(), 'EURUSD:H4:MANUAL', '{"source":"smoke_test"}', 'observed'
   );
+
+  insert into public.nexus_alerts (
+    user_id, symbol, timeframe, candle_time, detected_at, kind, direction,
+    title, rationale, close, indicator_value, provider, quality, disclaimer
+  ) values (
+    auth.uid(), 'EURUSD', 'M1', now() - interval '1 minute', now(),
+    'ema20_cross_up', 'bullish', 'EMA20 cruzada', 'Smoke test de alerta',
+    1.085, 1.084, 'biquote-indicative', 'unknown', 'Alerta informativo de teste.'
+  ) returning id into v_alert_id;
+
+  -- Duplicate events for the same user, symbol, candle and condition are rejected.
+  begin
+    insert into public.nexus_alerts (
+      user_id, symbol, timeframe, candle_time, detected_at, kind, direction,
+      title, rationale, close, indicator_value, provider, quality, disclaimer
+    ) values (
+      auth.uid(), 'EURUSD', 'M1', now() - interval '1 minute', now(),
+      'ema20_cross_up', 'bullish', 'EMA20 cruzada', 'Duplicado de teste',
+      1.085, 1.084, 'biquote-indicative', 'unknown', 'Alerta informativo de teste.'
+    );
+    raise exception 'Duplicate alert was unexpectedly accepted';
+  exception
+    when unique_violation then null;
+  end;
 
   -- A manual report must never be copied into the trusted learning outcome.
   insert into public.nexus_analysis_outcomes (
@@ -113,6 +138,29 @@ begin
   ) then
     raise exception 'Cross-user analysis history isolation failed';
   end if;
+
+  if exists (
+    select 1 from public.nexus_alerts
+    where id = v_alert_id
+  ) then
+    raise exception 'Cross-user alert history isolation failed';
+  end if;
+
+  -- Another user cannot forge an alert for the first user's account.
+  begin
+    insert into public.nexus_alerts (
+      user_id, symbol, timeframe, candle_time, detected_at, kind, direction,
+      title, rationale, close, indicator_value, provider, quality, disclaimer
+    ) values (
+      '11111111-1111-4111-8111-111111111111', 'GBPUSD', 'M5',
+      now() - interval '5 minutes', now(), 'rsi_oversold', 'bullish',
+      'RSI extremo', 'Tentativa cross-user', 1.25, 25,
+      'biquote-indicative', 'unknown', 'Alerta informativo de teste.'
+    );
+    raise exception 'Cross-user alert insertion was unexpectedly accepted';
+  exception
+    when insufficient_privilege then null;
+  end;
   if exists (
     select 1 from public.nexus_analysis_outcomes
     where analysis_id = v_analysis_id
