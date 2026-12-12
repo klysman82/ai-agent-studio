@@ -631,7 +631,7 @@ function Index() {
                     </div>)}</div>
                   </section>}
                   {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} smc={smcResult} annotations={chartAnnotations} />}
-                  {marketCandles.length > 0 && <section className="space-y-3 rounded-lg border border-border p-3">
+                  <section className="space-y-3 rounded-lg border border-border p-3">
                     <div>
                       <h3 className="text-sm font-semibold">Alertas técnicos do NEXUS</h3>
                       <p className="text-xs text-muted-foreground">Verificação sob demanda dos candles fechados: cruzamentos da EMA20 e entradas do RSI14 acima de 70 ou abaixo de 30. Não depende dos alertas pagos do TradingView.</p>
@@ -658,7 +658,7 @@ function Index() {
                       </li>)}
                     </ul> : <p className="text-xs text-muted-foreground">Nenhum alerta salvo para este ativo e período. Gere alertas após carregar candles atualizados.</p>}
                     <p className="text-[11px] text-muted-foreground">Feed biquote indicativo, qualidade não verificada e sem garantia de preço de execução. Alertas informativos; não são recomendação nem ordem de compra/venda.</p>
-                  </section>}
+                  </section>
                   {marketCandles.length > 0 && <section className="space-y-3 rounded-lg border border-border p-3">
                     <div><h3 className="text-sm font-semibold">Anotações manuais do gráfico</h3><p className="text-xs text-muted-foreground">Salve linhas horizontais, zonas de preço ou uma linha de tendência entre o primeiro e o último candle carregado. As anotações ficam privadas na sua conta.</p></div>
                     <div className="grid gap-3 sm:grid-cols-2">
