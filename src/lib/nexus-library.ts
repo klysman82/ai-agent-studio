@@ -4,6 +4,8 @@ import type { AuditableAnalysis, Outcome } from "@/lib/nexus-learning";
 import { buildMarketEvidenceSnapshot, summarizePattern, type PatternSample } from "@/lib/nexus-learning";
 import { indicatorSourceCode, validateCustomIndicatorDefinition, type CustomIndicatorDefinition, type CustomIndicatorRecord } from "@/lib/nexus-indicators";
 import { validateAnnotationContext, validateChartAnnotation, type ChartAnnotation, type ChartAnnotationRecord } from "@/lib/nexus-annotations";
+import type { NexusMarketAlert } from "@/lib/nexus-market-alerts";
+import type { MarketTimeframe } from "@/lib/market-data/types";
 
 const db = nexusSupabase as unknown as SupabaseClient;
 const BUCKET = "nexus-private-library";
@@ -334,4 +336,68 @@ export async function deleteChartAnnotation(annotationId: string): Promise<void>
     .eq("id", annotationId)
     .eq("user_id", user.id);
   if (error) throw error;
+}
+
+
+export type NexusMarketAlertRecord = {
+  id: string;
+  symbol: string;
+  timeframe: MarketTimeframe;
+  candle_time: string;
+  detected_at: string;
+  kind: NexusMarketAlert["kind"];
+  direction: NexusMarketAlert["direction"];
+  title: string;
+  rationale: string;
+  close: number;
+  indicator_value: number;
+  provider: "biquote-indicative";
+  quality: "unknown";
+  disclaimer: string;
+  created_at: string;
+};
+
+/** Stores immutable, owner-scoped alert events; database uniqueness prevents duplicates. */
+export async function saveMarketAlerts(alerts: NexusMarketAlert[]): Promise<NexusMarketAlertRecord[]> {
+  if (alerts.length > 20) throw new Error("O lote de alertas excede o limite permitido.");
+  const user = await requireUser();
+  const saved: NexusMarketAlertRecord[] = [];
+  for (const alert of alerts) {
+    const { data, error } = await db.from("nexus_alerts").insert({
+      user_id: user.id,
+      symbol: alert.symbol,
+      timeframe: alert.timeframe,
+      candle_time: new Date(alert.candleTime).toISOString(),
+      detected_at: new Date(alert.detectedAt).toISOString(),
+      kind: alert.kind,
+      direction: alert.direction,
+      title: alert.title,
+      rationale: alert.rationale,
+      close: alert.close,
+      indicator_value: alert.indicatorValue,
+      provider: alert.provider,
+      quality: alert.quality,
+      disclaimer: alert.disclaimer,
+    }).select("id,symbol,timeframe,candle_time,detected_at,kind,direction,title,rationale,close,indicator_value,provider,quality,disclaimer,created_at").single();
+    if (error) {
+      if (error.code === "23505") continue;
+      throw error;
+    }
+    if (data) saved.push(data as NexusMarketAlertRecord);
+  }
+  return saved;
+}
+
+/** RLS remains the authority; explicit filters also keep queries narrowly scoped. */
+export async function listMarketAlerts(symbol: string, timeframe: string): Promise<NexusMarketAlertRecord[]> {
+  const context = validateAnnotationContext(symbol, timeframe);
+  await requireUser();
+  const { data, error } = await db.from("nexus_alerts")
+    .select("id,symbol,timeframe,candle_time,detected_at,kind,direction,title,rationale,close,indicator_value,provider,quality,disclaimer,created_at")
+    .eq("symbol", context.symbol)
+    .eq("timeframe", context.timeframe)
+    .order("detected_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return (data ?? []) as NexusMarketAlertRecord[];
 }
