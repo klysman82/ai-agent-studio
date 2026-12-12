@@ -8,7 +8,7 @@ import { validateAnnotationContext, validateChartAnnotation, type ChartAnnotatio
 const db = nexusSupabase as unknown as SupabaseClient;
 const BUCKET = "nexus-private-library";
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
-const ALLOWED_EXTENSIONS = new Set(["pdf", "txt", "md", "csv", "docx", "xlsx", "png", "jpg", "jpeg", "webp"]);
+const ALLOWED_EXTENSIONS = new Set(["pdf", "txt", "md", "csv", "docx", "xlsx"]);
 const MIME_TYPES: Record<string, string> = {
   pdf: "application/pdf",
   txt: "text/plain",
@@ -16,10 +16,6 @@ const MIME_TYPES: Record<string, string> = {
   csv: "text/csv",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  webp: "image/webp",
 };
 
 function extensionOf(name: string) {
