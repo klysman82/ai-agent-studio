@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { evaluateConfluences } from "@/lib/nexus-analysis";
-import { createAnalysisSnapshot, createChartAnnotation, deleteChartAnnotation, listChartAnnotations, listCustomIndicators, recordPatternObservation, searchKnowledgePassages, type KnowledgeSearchResult } from "@/lib/nexus-library";
+import { createAnalysisSnapshot, createChartAnnotation, deleteChartAnnotation, listChartAnnotations, listCustomIndicators, listMarketAlerts, recordPatternObservation, saveMarketAlerts, searchKnowledgePassages, type KnowledgeSearchResult, type NexusMarketAlertRecord } from "@/lib/nexus-library";
 import { NexusAuthGate } from "@/components/nexus/NexusAuthGate";
 import { TradingViewChart } from "@/components/nexus/TradingViewChart";
 import { calculatePositionSize } from "@/lib/nexus-risk";
 import type { EvidenceItem, MarketDataSnapshot } from "@/lib/nexus-learning";
 import { fetchBiquoteCandles } from "@/lib/market-data/biquote";
+import { generateMarketAlerts } from "@/lib/nexus-market-alerts";
 import type { MarketCandle, MarketDataResult, MarketTimeframe } from "@/lib/market-data/types";
 import { analyzeTechnicalMarket, type TechnicalAnalysis } from "@/lib/nexus-technical";
 import { NexusCandlestickChart } from "@/components/nexus/NexusCandlestickChart";
@@ -80,6 +81,9 @@ function Index() {
   const [marketCandles, setMarketCandles] = useState<MarketCandle[]>([]);
   const [marketDataResult, setMarketDataResult] = useState<MarketDataResult<MarketCandle[]> | null>(null);
   const [marketCandlesTimeframe, setMarketCandlesTimeframe] = useState<MarketTimeframe>("H4");
+  const [marketAlerts, setMarketAlerts] = useState<NexusMarketAlertRecord[]>([]);
+  const [marketAlertsBusy, setMarketAlertsBusy] = useState(false);
+  const [marketAlertsMessage, setMarketAlertsMessage] = useState("");
   const [technicalResult, setTechnicalResult] = useState<TechnicalAnalysis | null>(null);
   const [smcResult, setSmcResult] = useState<SMCAnalysis | null>(null);
   const [customIndicatorResults, setCustomIndicatorResults] = useState<CustomIndicatorResult[]>([]);
@@ -148,6 +152,55 @@ function Index() {
       setMarketDataMessage(error instanceof Error ? error.message : "Não foi possível carregar os candles.");
     } finally {
       setMarketDataBusy(false);
+    }
+  };
+
+  const handleGenerateMarketAlerts = async () => {
+    if (!marketDataResult || marketCandles.length === 0) {
+      setMarketAlertsMessage("Carregue candles fechados antes de gerar alertas.");
+      return;
+    }
+    setMarketAlertsBusy(true);
+    setMarketAlertsMessage("Verificando as condições técnicas...");
+    try {
+      const result = generateMarketAlerts({
+        symbol,
+        timeframe: marketCandlesTimeframe,
+        candles: marketCandles,
+        dataTimestamp: marketDataResult.dataTimestamp,
+        now: Date.now(),
+        providerId: marketDataResult.providerId,
+      });
+      if (!result.eligible) {
+        setMarketAlertsMessage(result.reason ?? "A série não está elegível para alertas.");
+        return;
+      }
+      const saved = await saveMarketAlerts(result.alerts);
+      const history = await listMarketAlerts(symbol, marketCandlesTimeframe);
+      setMarketAlerts(history);
+      setMarketAlertsMessage(
+        result.alerts.length === 0
+          ? "Nenhuma condição nova foi identificada nos candles fechados."
+          : saved.length + " alerta(s) novo(s) salvo(s) no histórico privado. Condições repetidas não são duplicadas."
+      );
+    } catch (error) {
+      setMarketAlertsMessage(error instanceof Error ? error.message : "Não foi possível gerar ou salvar os alertas.");
+    } finally {
+      setMarketAlertsBusy(false);
+    }
+  };
+
+  const handleRefreshMarketAlerts = async () => {
+    setMarketAlertsBusy(true);
+    setMarketAlertsMessage("Carregando histórico privado...");
+    try {
+      const history = await listMarketAlerts(symbol, marketCandlesTimeframe);
+      setMarketAlerts(history);
+      setMarketAlertsMessage(history.length + " alerta(s) no histórico deste ativo e período.");
+    } catch (error) {
+      setMarketAlertsMessage(error instanceof Error ? error.message : "Não foi possível carregar o histórico.");
+    } finally {
+      setMarketAlertsBusy(false);
     }
   };
 
@@ -578,6 +631,34 @@ function Index() {
                     </div>)}</div>
                   </section>}
                   {technicalResult && <NexusCandlestickChart candles={marketCandles} analysis={technicalResult} symbol={symbol} timeframe={marketCandlesTimeframe} smc={smcResult} annotations={chartAnnotations} />}
+                  {marketCandles.length > 0 && <section className="space-y-3 rounded-lg border border-border p-3">
+                    <div>
+                      <h3 className="text-sm font-semibold">Alertas técnicos do NEXUS</h3>
+                      <p className="text-xs text-muted-foreground">Verificação sob demanda dos candles fechados: cruzamentos da EMA20 e entradas do RSI14 acima de 70 ou abaixo de 30. Não depende dos alertas pagos do TradingView.</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={marketAlertsBusy || !marketDataResult} onClick={() => void handleGenerateMarketAlerts()} className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+                        {marketAlertsBusy ? "Verificando..." : "Gerar alertas agora"}
+                      </button>
+                      <button type="button" disabled={marketAlertsBusy} onClick={() => void handleRefreshMarketAlerts()} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-50">
+                        Atualizar histórico
+                      </button>
+                    </div>
+                    {marketAlertsMessage && <p role="status" className="text-xs text-muted-foreground">{marketAlertsMessage}</p>}
+                    {marketAlerts.length > 0 ? <ul className="divide-y divide-border">
+                      {marketAlerts.map((alert) => <li key={alert.id} className="space-y-1 py-3 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <b>{alert.title}</b>
+                          <span className="rounded border border-border px-2 py-1">{alert.direction === "bullish" ? "Viés de alta" : "Viés de baixa"}</span>
+                        </div>
+                        <p className="text-muted-foreground">{alert.symbol} · {alert.timeframe} · candle {new Date(alert.candle_time).toLocaleString("pt-BR")}</p>
+                        <p>{alert.rationale}</p>
+                        <p className="text-muted-foreground">Fechamento: {Number(alert.close).toFixed(5)} · Indicador: {Number(alert.indicator_value).toFixed(5)}</p>
+                        <p className="text-[11px] text-muted-foreground">{alert.disclaimer}</p>
+                      </li>)}
+                    </ul> : <p className="text-xs text-muted-foreground">Nenhum alerta salvo para este ativo e período. Gere alertas após carregar candles atualizados.</p>}
+                    <p className="text-[11px] text-muted-foreground">Feed biquote indicativo, qualidade não verificada e sem garantia de preço de execução. Alertas informativos; não são recomendação nem ordem de compra/venda.</p>
+                  </section>}
                   {marketCandles.length > 0 && <section className="space-y-3 rounded-lg border border-border p-3">
                     <div><h3 className="text-sm font-semibold">Anotações manuais do gráfico</h3><p className="text-xs text-muted-foreground">Salve linhas horizontais, zonas de preço ou uma linha de tendência entre o primeiro e o último candle carregado. As anotações ficam privadas na sua conta.</p></div>
                     <div className="grid gap-3 sm:grid-cols-2">
