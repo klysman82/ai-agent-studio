@@ -20,6 +20,10 @@ python -m unittest discover -s tests -v
 - EMA: media movel exponencial.
 - RSI: indice de forca relativa com suavizacao de Wilder.
 - ATR: amplitude media verdadeira com suavizacao de Wilder.
+- Fibonacci: niveis de retracao para movimentos de alta ou baixa ja identificados.
+- Pivos: topos e fundos locais confirmados, com separacao de suportes e resistencias potenciais.
+
+Os pivos so sao considerados confirmados depois das barras posteriores configuradas (`right`). Isso evita usar um topo/fundo antes de ele poder ser conhecido no mercado real.
 
 ## Limites desta etapa
 
