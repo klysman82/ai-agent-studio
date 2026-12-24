@@ -22,6 +22,9 @@ python -m unittest discover -s tests -v
 - ATR: amplitude media verdadeira com suavizacao de Wilder.
 - Fibonacci: niveis de retracao para movimentos de alta ou baixa ja identificados.
 - Pivos: topos e fundos locais confirmados, com separacao de suportes e resistencias potenciais.
+- Travas de risco: bloqueio por conta real, desconexao, dados invalidos, perda diaria, quantidade de posicoes, exposicao e stop/alvo incoerentes.
+
+O modulo de risco apenas avalia uma proposta; nao envia ordens. O padrao `demo_only=True` bloqueia contas reais.
 
 Os pivos so sao considerados confirmados depois das barras posteriores configuradas (`right`). Isso evita usar um topo/fundo antes de ele poder ser conhecido no mercado real.
 
