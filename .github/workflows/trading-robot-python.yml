@@ -1,0 +1,32 @@
+name: Trading Robot Python Tests
+
+on:
+  push:
+    branches:
+      - feature/trading-robot-foundation
+    paths:
+      - "trading-robot/python/**"
+      - ".github/workflows/trading-robot-python.yml"
+  pull_request:
+    paths:
+      - "trading-robot/python/**"
+      - ".github/workflows/trading-robot-python.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: trading-robot/python
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Executar testes unitarios
+        run: python -m unittest discover -s tests -v
